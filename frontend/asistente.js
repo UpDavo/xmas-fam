@@ -430,4 +430,7 @@ export function iniciarAsistente(arbol) {
   const borrador = leerBorrador();
   if (borrador) preguntar(borrador);
   else guardar = true;
+
+  // Por si el arbol llega despues, al girar el telefono.
+  return (nuevo) => { arbol = nuevo; adornar(); };
 }

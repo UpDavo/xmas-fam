@@ -1,6 +1,7 @@
 import gsap from "gsap";
 import { cargando, prepararCarga } from "./carga.js";
 import { confirmar, escribir, formulario, mostrarParejas } from "./modal.js";
+import { alCambiarLado, arbolTapado } from "./pantalla.js";
 import { prepararTelefono } from "./telefono.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -101,6 +102,7 @@ function amigo(arbol) {
       gsap.from($$("[data-entra]", abierto).slice(1), { opacity: 0, y: 24, duration: 0.6, delay: 0.7, stagger: 0.08 });
       colgarNota(0.8);
     }, tl.labels.nombre ?? 0.7);
+    tl.add(() => panel.classList.remove("con-arbol"));
   });
 }
 
@@ -374,13 +376,23 @@ async function iniciar() {
   if (pagina === "arbol") contador();
   confirmarMensaje();
 
-  const arbol = await crearArbol();
-  if (pagina === "crear") (await import("./asistente.js")).iniciarAsistente(arbol);
+  const tapado = arbolTapado($("#panel"));
+  const arbol = tapado ? null : await crearArbol();
+  const ponerArbol = pagina === "crear" ? (await import("./asistente.js")).iniciarAsistente(arbol) : null;
   if (pagina === "amigo") amigo(arbol);
   const datos = $("#datos-escena");
   if (pagina === "arbol") vistaArbol(arbol, JSON.parse(datos.textContent).regalos);
-  if (!arbol) return;
+  if (arbol) decorar(arbol);
+  else if (tapado) alCambiarLado(async () => {
+    const nuevo = await crearArbol();
+    if (!nuevo) return;
+    ponerArbol?.(nuevo);
+    decorar(nuevo);
+  });
+}
 
+function decorar(arbol) {
+  const datos = $("#datos-escena");
   if (datos) {
     const { adornos, regalos } = JSON.parse(datos.textContent);
     adornos.forEach((n, i) => gsap.delayedCall(0.7 + i * 0.05, () => arbol.ponerAdorno(n)));

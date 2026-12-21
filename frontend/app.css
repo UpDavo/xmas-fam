@@ -51,16 +51,21 @@
   /* En movil el arbol ocupa la parte alta y el contenido sube por encima. */
   .portada { @apply pointer-events-none relative z-10 flex min-h-dvh items-end px-5 pb-6 pt-[46svh] sm:px-10 sm:pb-10; }
   .portada-panel { @apply pointer-events-auto w-full; }
-  /* El arbol queda quieto y solo se desplaza la tarjeta. */
+  /* En el telefono la hoja ocupa toda la pantalla y el arbol no se ve. */
   /* Es contenedor: los formularios se acomodan al ancho de la tarjeta (@lg:). */
-  .hoja { --lado: 1.25rem; container-type: inline-size; @apply fixed inset-x-0 bottom-0 z-10 overflow-y-auto overscroll-contain rounded-t-[2rem] bg-nieve pb-16 pt-9; top: 38svh;
+  .hoja { --lado: 1.25rem; container-type: inline-size; @apply fixed inset-0 z-10 overflow-y-auto overscroll-contain bg-nieve pb-16; scroll-padding-top: 5rem;
     padding-inline: var(--lado); padding-bottom: calc(4rem + env(safe-area-inset-bottom)); scrollbar-width: thin; scrollbar-color: #9db5b0 transparent; }
+  @media (width >= 40rem) { .hoja { --lado: 2.5rem; } }
+  /* Franja fija para que el contenido no pase por detras del nombre. */
+  .hoja::before { @apply sticky top-0 z-10 mb-4 block h-16 bg-nieve; margin-inline: calc(var(--lado) * -1); content: ""; }
   body:has(.hoja) { @apply h-dvh overflow-hidden; }
   body:has(.hoja, .vista) #escena { touch-action: none; }
-  /* Al escribir sube para dejar sitio al teclado. */
-  @media (width < 64rem) and (height > 30rem) {
-    .hoja { transition: top 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
-    .hoja:has(:is(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea):focus) { top: 4.25rem; }
+  /* Solo la sorpresa del amigo secreto se abre con el arbol a la vista; al terminar, la hoja sube. */
+  @media (width < 40rem), (width < 64rem) and (height > 30rem) {
+    .hoja[data-visto] { --subir: 0.7s cubic-bezier(0.65, 0, 0.35, 1); transition: top var(--subir), border-radius var(--subir); }
+    .hoja[data-visto]::before { transition: height var(--subir); }
+    .hoja.con-arbol { @apply rounded-t-[2rem]; top: 38svh; }
+    .hoja.con-arbol::before { height: 1.25rem; }
   }
 
   /* Arbol a pantalla completa con los datos en la esquina. */
@@ -75,8 +80,8 @@
     .vista-panel .btn-simple { @apply border-0 px-1 underline decoration-pino/35 underline-offset-4 hover:bg-transparent hover:text-pino; }
   }
   /* Antes de abrir la sorpresa, la hoja mide solo lo que dice. */
-  @media (width < 64rem) and (height > 30rem) {
-    .hoja:has(#cerrado:not([hidden])) { @apply pt-6; top: auto; max-height: 62svh; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+  @media (width < 40rem), (width < 64rem) and (height > 30rem) {
+    .hoja:has(#cerrado:not([hidden])) { top: auto; max-height: 62svh; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
   }
 
   .titulo { @apply font-titulo leading-[1.05] text-pino text-balance; }
@@ -164,8 +169,7 @@
     .portada-panel { width: min(38vw, 36rem); }
     .vista-panel { max-width: min(42vw, 24rem); }
     /* Solo se desplaza el panel; el arbol y la cabecera quedan quietos. */
-    .hoja { --lado: clamp(1.5rem, 4vw, 3.5rem); @apply inset-y-0 right-auto rounded-none pt-0; width: clamp(24rem, 50vw, 44rem); scroll-padding-top: 6rem; }
-    /* Franja fija para que el contenido no pase por detras del nombre. */
-    .hoja::before { @apply sticky top-0 z-10 mb-6 block h-20 bg-nieve; margin-inline: calc(var(--lado) * -1); content: ""; }
+    .hoja { --lado: clamp(1.5rem, 4vw, 3.5rem); @apply right-auto; width: clamp(24rem, 50vw, 44rem); scroll-padding-top: 6rem; }
+    .hoja::before { @apply mb-6 h-20; }
   }
 }

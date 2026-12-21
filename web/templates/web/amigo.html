@@ -3,7 +3,7 @@
 {% block pagina %}amigo{% endblock %}
 {% block nav %}{% if hay_eventos %}<a class="enlace" href="{% url 'mis_eventos' %}">Mis eventos</a>{% endif %}<a class="enlace" href="{% url 'evento' evento.codigo %}">Ver el evento</a>{% endblock %}
 {% block contenido %}
-<main class="hoja" id="panel" data-visto="{% if yo.visto_en %}1{% endif %}" data-url-visto="{% url 'visto' yo.token %}">
+<main class="hoja{% if not yo.visto_en %} con-arbol{% endif %}" id="panel" data-visto="{% if yo.visto_en %}1{% endif %}" data-url-visto="{% url 'visto' yo.token %}">
   <section id="cerrado"{% if yo.visto_en %} hidden{% endif %}>
     <h1 class="titulo text-2xl sm:text-5xl">{{ yo.nombre }}, este regalo es para ti</h1>
     <p class="mt-2 sm:mt-5 sm:text-lg sm:leading-relaxed">Dentro está el nombre de tu amigo secreto. Ábrelo cuando nadie esté mirando.</p>

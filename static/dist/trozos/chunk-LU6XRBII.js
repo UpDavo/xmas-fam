@@ -1,0 +1,1 @@
+var t=matchMedia("(width >= 64rem), (width >= 40rem) and (height <= 30rem)"),e=()=>t.matches,o=a=>!t.matches&&a?.matches(".hoja:not(.con-arbol)"),c=a=>t.addEventListener("change",a,{once:!0});export{e as a,o as b,c};
