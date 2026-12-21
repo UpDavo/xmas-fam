@@ -1,0 +1,141 @@
+@import "tailwindcss" source("../web/templates");
+@source "./*.js";
+
+@font-face {
+  font-family: "Caprasimo";
+  src: url("./fuentes/caprasimo-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Albert Sans";
+  src: url("./fuentes/albert-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Caveat";
+  src: url("./fuentes/caveat-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+/* Telefono acostado. */
+@custom-variant acostado (@media (width >= 40rem) and (height <= 30rem));
+
+@theme {
+  --color-escarcha: #d5e1df;
+  --color-nieve: #f8fbfa;
+  --color-pino: #12403b;
+  --color-tinta: #14231f;
+  --color-tenue: #4a5f5a;
+  --color-baya: #b3202e;
+  --color-laton: #c99534;
+  --font-titulo: "Caprasimo", Georgia, serif;
+  --font-sans: "Albert Sans", system-ui, sans-serif;
+}
+
+@layer base {
+  html { @apply bg-escarcha text-tinta; }
+  body {
+    @apply min-h-dvh font-sans text-[1.0625rem] leading-normal antialiased;
+    background: radial-gradient(90% 70% at 65% 30%, #edf3f1, #d5e1df 60%, #bccdca) fixed;
+  }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--color-pino); outline-offset: 3px; }
+  button { cursor: pointer; }
+}
+
+@layer components {
+  /* En movil el arbol ocupa la parte alta y el contenido sube por encima. */
+  .portada { @apply pointer-events-none relative z-10 flex min-h-dvh items-end px-5 pb-10 pt-[46svh] sm:px-10; }
+  .portada-panel { @apply pointer-events-auto w-full; }
+  /* El arbol queda quieto y solo se desplaza la tarjeta. */
+  /* Es contenedor: los formularios se acomodan al ancho de la tarjeta (@lg:). */
+  .hoja { --lado: 1.25rem; container-type: inline-size; @apply fixed inset-x-0 bottom-0 z-10 overflow-y-auto overscroll-contain rounded-t-[2rem] bg-nieve pb-16 pt-9; top: 38svh;
+    padding-inline: var(--lado); padding-bottom: calc(4rem + env(safe-area-inset-bottom)); scrollbar-width: thin; scrollbar-color: #9db5b0 transparent; }
+  body:has(.hoja) { @apply h-dvh overflow-hidden; }
+  body:has(.hoja, .vista) #escena { touch-action: none; }
+  /* Al escribir sube para dejar sitio al teclado. */
+  @media (width < 64rem) and (height > 30rem) {
+    .hoja { transition: top 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .hoja:has(:is(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea):focus) { top: 4.25rem; }
+  }
+
+  /* Arbol a pantalla completa con los datos en la esquina. */
+  .vista { @apply pointer-events-none relative z-10 flex min-h-dvh items-end px-5 pb-8 sm:px-10; }
+  .vista-panel { @apply pointer-events-auto w-full; }
+
+  .titulo { @apply font-titulo leading-[1.05] text-pino text-balance; }
+  .subtitulo { @apply font-titulo text-2xl leading-tight text-pino; }
+  .bloque { @apply mt-12; }
+  .dato { @apply text-[0.95rem] text-tenue; }
+  .etiqueta { @apply mb-1.5 block font-semibold; }
+  .enlace { @apply font-semibold text-pino underline decoration-pino/35 underline-offset-4 hover:decoration-pino; }
+
+  .btn { @apply inline-flex min-h-12 items-center justify-center rounded-full border-2 border-transparent px-6 py-2.5 text-center font-bold leading-tight transition-colors disabled:opacity-60; }
+  .btn-principal { @apply bg-baya text-white hover:bg-[#931623]; }
+  .btn-borde { @apply border-pino text-pino hover:bg-pino hover:text-nieve; }
+  .btn-claro { @apply bg-nieve text-pino hover:bg-escarcha; }
+  .btn-quitar { @apply grid size-12 shrink-0 place-items-center rounded-full bg-baya/10 text-baya hover:bg-baya hover:text-white; }
+
+  .campo { @apply block min-h-12 w-full min-w-0 rounded-full border border-[#5f8a83] bg-white px-5 py-2.5 placeholder:text-[#64776f] focus:border-pino focus:outline-2 focus:outline-offset-0 focus:outline-pino; }
+  .campo-tel { @apply relative flex min-h-12 w-full items-center gap-2 rounded-full border border-[#5f8a83] bg-white pl-1.5 pr-4 focus-within:border-pino focus-within:outline-2 focus-within:outline-pino has-aria-invalid:border-baya has-aria-invalid:outline-baya; }
+  .campo-tel select { @apply absolute inset-y-0 left-0 w-20 cursor-pointer opacity-0; }
+  .campo-tel [data-prefijo] { @apply pointer-events-none grid h-9 min-w-16 shrink-0 place-items-center rounded-full bg-escarcha px-3 font-semibold text-pino; }
+  .campo-tel select:focus-visible + [data-prefijo] { @apply outline-2 outline-pino; }
+  .campo-tel input { @apply w-0 min-w-0 flex-1 self-stretch bg-transparent outline-none placeholder:text-[#64776f]; }
+  .campo-largo { @apply rounded-3xl py-3.5; }
+  .casilla { @apply size-5 shrink-0 accent-pino; }
+  .opcion { @apply relative flex transition-colors duration-300 min-h-11 cursor-pointer items-center justify-center rounded-full px-3 text-center font-semibold has-checked:text-nieve has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-pino; }
+  .ficha { @apply max-w-full break-words rounded-full bg-escarcha px-4 py-1.5; }
+
+  .selector { @apply relative min-w-0; }
+  .selector-caja { @apply flex min-h-12 cursor-text flex-wrap items-center gap-1.5 rounded-3xl border border-[#5f8a83] bg-white py-1.5 pl-2 pr-10 focus-within:border-pino focus-within:outline-2 focus-within:outline-pino;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2312403b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-size: 1.1rem; background-position: right 0.95rem top 0.95rem; }
+  .selector-buscar { @apply h-8 w-0 min-w-24 flex-1 bg-transparent px-3 outline-none placeholder:text-[#64776f]; }
+  .selector-ficha { @apply inline-flex h-8 max-w-full items-center gap-2 rounded-full bg-baya pl-3.5 pr-3 font-semibold text-white hover:bg-[#931623]; }
+  .selector-lista { @apply absolute inset-x-0 top-full z-20 mt-1.5 max-h-64 overflow-y-auto overscroll-contain rounded-3xl bg-white p-1.5 shadow-xl shadow-pino/25 ring-1 ring-pino/15; }
+  .selector-lista.hacia-arriba { @apply bottom-full top-auto mb-1.5 mt-0; }
+  .selector-opcion { @apply flex cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-2.5; }
+  .selector-opcion.activa { @apply bg-escarcha; }
+  .selector-opcion[aria-selected="true"] { @apply font-semibold text-baya; }
+  .selector-opcion[aria-selected="true"]::after { content: "✓"; }
+  .globo { @apply break-words rounded-3xl px-5 py-3; }
+  .aviso { @apply max-w-lg rounded-full px-6 py-3 text-center font-semibold text-white shadow-lg shadow-pino/20; }
+
+  .aviso-ojo { @apply bg-[#f6e3b4] text-tinta; }
+  dialog::backdrop { background: rgb(18 64 59 / 0.45); }
+  /* Nota de papel con borde de baston de caramelo, colgada del acebo. */
+  .nota-navidena { @apply relative mx-1 mb-3 mt-11 rounded-lg p-2.5 shadow-lg shadow-pino/20; rotate: -1.2deg;
+    background: repeating-linear-gradient(135deg, var(--color-baya) 0 12px, #fff 12px 24px); }
+  .nota-papel { @apply whitespace-pre-line break-words rounded-sm px-6 pb-6 pt-7 text-center text-[1.7rem] font-semibold text-pino text-pretty;
+    font-family: "Caveat", cursive; line-height: 2.1rem; background: #fffdf5; }
+  /* Hoja de calendario de pared: mes, dia y dia de la semana. */
+  .hoja-calendario { @apply flex w-16 shrink-0 flex-col items-center overflow-hidden rounded-2xl bg-white pb-1.5 text-center shadow-md shadow-pino/15; }
+  .hoja-calendario > span { @apply w-full bg-baya py-1 text-[0.95rem] font-bold leading-tight text-white; }
+  .hoja-calendario strong { @apply mt-1.5 font-titulo text-3xl font-normal leading-none text-pino; }
+  .hoja-calendario small { @apply mt-0.5 text-[0.95rem] leading-tight text-tenue; }
+  .hoja-calendario.pasada > span { @apply bg-tenue; }
+  .tarjeta-evento { @apply relative rounded-3xl px-5 py-4 transition-colors has-[h3_a:focus-visible]:outline-2 has-[h3_a:focus-visible]:outline-pino; }
+  .tarjeta-evento.de-amigo { @apply bg-baya/8 hover:bg-baya/15; }
+  .tarjeta-evento.de-donacion { @apply bg-escarcha/70 hover:bg-escarcha; }
+  .cifra { @apply flex w-16 flex-col items-center overflow-hidden rounded-2xl bg-nieve pb-2 pt-2.5 sm:w-20; }
+  .cifra dd { @apply font-titulo text-3xl leading-none text-pino tabular-nums sm:text-4xl; }
+  .cifra dt { @apply mt-1 text-[0.95rem] leading-tight text-tenue; }
+  .nota { @apply rounded-2xl bg-laton/20 px-5 py-3; }
+
+  .paso { @apply relative flex flex-col items-center text-[0.95rem] leading-tight; }
+  .paso-numero { @apply mb-2 grid size-12 place-items-center rounded-full border-2 border-baya bg-nieve font-titulo text-xl text-baya; }
+  .paso.activo .paso-numero { @apply bg-baya text-white; }
+
+  @media (width >= 64rem), (width >= 40rem) and (height <= 30rem) {
+    .portada { @apply items-center py-20; padding-inline: clamp(2.5rem, 4.5vw, 4rem); }
+    .portada-panel { width: min(38vw, 36rem); }
+    .vista-panel { max-width: min(42vw, 24rem); }
+    /* Solo se desplaza el panel; el arbol y la cabecera quedan quietos. */
+    .hoja { --lado: clamp(1.5rem, 4vw, 3.5rem); @apply inset-y-0 right-auto rounded-none pt-0; width: clamp(24rem, 50vw, 44rem); scroll-padding-top: 6rem; }
+    /* Franja fija para que el contenido no pase por detras del nombre. */
+    .hoja::before { @apply sticky top-0 z-10 mb-6 block h-20 bg-nieve; margin-inline: calc(var(--lado) * -1); content: ""; }
+  }
+}

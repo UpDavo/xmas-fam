@@ -1,0 +1,10 @@
+{% extends "web/error.html" %}
+{% block titulo %}La página caducó{% endblock %}
+{% block codigo %}403{% endblock %}
+{% block numero %}403{% endblock %}
+{% block titular %}Esta página caducó{% endblock %}
+{% block explicacion %}Estuvo abierta mucho tiempo y no guardamos lo último que enviaste. Vuelve, revisa que esté completo y envíalo otra vez.{% endblock %}
+{% block acciones %}
+    <button type="button" class="btn btn-principal" data-volver>Volver a la página</button>
+    <a class="btn btn-borde" href="{% url 'inicio' %}">Ir al inicio</a>
+{% endblock %}

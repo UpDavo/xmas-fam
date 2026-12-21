@@ -1,0 +1,10 @@
+{% extends "web/error.html" %}
+{% block titulo %}Nada que ver aquí{% endblock %}
+{% block codigo %}405{% endblock %}
+{% block numero %}405{% endblock %}
+{% block titular %}Aquí no hay nada que abrir{% endblock %}
+{% block explicacion %}Esta dirección solo recibe formularios. Vuelve a la página anterior y usa el botón de ahí.{% endblock %}
+{% block acciones %}
+    <button type="button" class="btn btn-principal" data-volver>Volver a la página</button>
+    <a class="btn btn-borde" href="{% url 'inicio' %}">Ir al inicio</a>
+{% endblock %}

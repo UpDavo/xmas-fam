@@ -1,0 +1,12 @@
+<div class="min-w-0 flex-1" data-telefono>
+  <div class="campo-tel">
+    <select name="pais" aria-label="Código de país">
+      {% for p in paises %}<option value="{{ p.codigo }}" data-regla="{{ p.regla }}" data-ejemplo="{{ p.ejemplo }}" data-nombre="{{ p.nombre }}"{% if p.codigo == pais %} selected{% endif %}>+{{ p.codigo }} {{ p.nombre }}</option>{% endfor %}
+      <option value="" data-ejemplo="+41 79 123 45 67"{% if not pais %} selected{% endif %}>Otro país</option>
+    </select>
+    <span data-prefijo aria-hidden="true">{% if pais %}+{{ pais }}{% else %}Otro{% endif %}</span>
+    <input{% if identificador %} id="{{ identificador }}"{% endif %} name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" required maxlength="24" value="{{ numero }}" aria-label="{{ etiqueta }}">
+    <svg data-bien viewBox="0 0 16 16" class="size-5 shrink-0 text-pino" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m3 8.500 3.200 3.200L13 5"/></svg>
+  </div>
+  <p data-falla class="mt-1 px-5 text-[0.95rem] text-baya" hidden></p>
+</div>

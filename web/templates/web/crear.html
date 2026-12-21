@@ -1,0 +1,101 @@
+{% extends "web/base.html" %}
+{% load whatsapp %}
+{% block titulo %}Crear evento{% endblock %}
+{% block pagina %}crear{% endblock %}
+{% block contenido %}
+<main class="hoja" id="panel">
+  <ol class="relative grid grid-cols-3 text-center" id="pasos">
+    <li class="absolute left-[16.6%] right-[16.6%] top-6 h-0.5 bg-baya/25" aria-hidden="true"><span id="linea" class="block h-full origin-left scale-x-0 bg-baya"></span></li>
+    <li class="paso" data-paso="1"><span class="paso-numero">1</span>Añade participantes</li>
+    <li class="paso" data-paso="2"><span class="paso-numero">2</span>Configura la fiesta</li>
+    <li class="paso" data-paso="3"><span class="paso-numero">3</span>Invita a todos</li>
+  </ol>
+
+  <form id="asistente" class="mt-10" novalidate>
+    <section data-pantalla="participantes">
+      <h1 class="titulo text-4xl sm:text-5xl">Participantes</h1>
+      <fieldset class="mt-6"><legend class="etiqueta">Tipo de evento</legend>
+        <div class="relative grid grid-cols-2 rounded-full bg-escarcha p-1">
+          <div class="pointer-events-none absolute inset-1" aria-hidden="true"><span id="pildora" class="absolute inset-y-0 rounded-full bg-pino" style="{% if tipo == 'amigo' %}left:0%;right:50%{% else %}left:50%;right:0%{% endif %}"></span></div>
+          <label class="opcion"><input type="radio" name="tipo" value="amigo" class="sr-only"{% if tipo == "amigo" %} checked{% endif %}>Amigo secreto</label>
+          <label class="opcion"><input type="radio" name="tipo" value="donaciones" class="sr-only"{% if tipo == "donaciones" %} checked{% endif %}>Donaciones</label>
+        </div></fieldset>
+      <p class="mt-5" id="ayuda-tipo"></p>
+
+      <div class="mt-5 rounded-3xl bg-escarcha/70 p-5" id="organizador">
+        <h2 class="font-semibold">Tú, que organizas</h2>
+        <p class="text-[0.95rem]" id="ayuda-organizador"></p>
+      </div>
+      <h2 class="mt-7 font-semibold">Otras personas</h2>
+      <div id="personas" class="mt-3 space-y-5"></div>
+      <div data-repetidos class="nota mt-5" role="status" hidden></div>
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <button type="button" id="agregar" class="btn btn-borde">Añadir persona</button>
+        <button type="button" id="ver-lista" class="enlace" aria-expanded="false" aria-controls="lista">Pegar una lista o CSV</button>
+      </div>
+      <div id="lista" class="mt-4 rounded-3xl bg-escarcha/70 p-5" hidden>
+        <label class="font-semibold" for="lista-texto">Una persona por línea</label>
+        <p class="text-[0.95rem]">Escribe el nombre y su WhatsApp. También sirve copiar dos columnas de Excel.</p>
+        <textarea id="lista-texto" rows="5" class="campo campo-largo mt-3" placeholder="Gladys, 0991234567&#10;Antho, 0987654321"></textarea>
+        <div class="mt-3 flex flex-wrap items-center gap-4"><button type="button" id="importar" class="btn btn-principal">Añadir a todos</button><label class="enlace cursor-pointer focus-within:outline-2">Elegir archivo CSV<input type="file" id="archivo" accept=".csv,.txt,text/csv,text/plain" class="sr-only"></label></div>
+      </div>
+    </section>
+
+    <section data-pantalla="exclusiones" hidden>
+      <h1 class="titulo text-4xl sm:text-5xl">¿Alguien no debe tocarle a alguien?</h1>
+      <p class="mt-4">Es opcional. Junto a cada nombre, elige a quién no le debe regalar. Sirve, por ejemplo, para que una pareja no se regale entre sí. Después del sorteo ya no se puede cambiar.</p>
+      <div id="exclusiones" class="mt-6 divide-y divide-escarcha"></div>
+      <button type="button" id="limpiar" class="enlace mt-4">Quitar todas las exclusiones</button>
+    </section>
+
+    <section data-pantalla="fiesta" hidden>
+      <h1 class="titulo text-4xl sm:text-5xl">Configura la fiesta</h1>
+      <div class="mt-6 space-y-5">
+        <div><label class="etiqueta" for="nombre">Nombre del evento</label><input id="nombre" name="nombre" maxlength="80" class="campo" placeholder="Navidad en casa de Gladys"></div>
+        <div class="grid gap-5 @lg:has-[[data-solo-amigo]:not([hidden])]:grid-cols-2">
+          <div><label class="etiqueta" for="fecha">Fecha</label><input id="fecha" name="fecha" type="date" min="{{ hoy }}" class="campo"></div>
+          <div data-solo-amigo><label class="etiqueta" for="monto">Monto a gastar</label><input id="monto" name="monto" maxlength="40" class="campo" placeholder="Hasta $10"></div>
+        </div>
+        <div data-solo-donaciones><label class="etiqueta" for="numero_donaciones">¿Cuántas donaciones van a armar?</label><input id="numero_donaciones" name="numero_donaciones" type="number" min="1" max="500" value="1" class="campo" aria-describedby="ayuda-numero"><p id="ayuda-numero" class="mt-2 text-[0.95rem] text-tenue"></p></div>
+        <div><label class="etiqueta" for="lugar">Lugar</label><input id="lugar" name="lugar" maxlength="160" class="campo" placeholder="En casa, en la oficina"></div>
+        <div><label class="etiqueta" for="descripcion">Descripción del regalo o de la fiesta</label><textarea id="descripcion" name="descripcion" maxlength="2000" rows="6" class="campo campo-largo"></textarea></div>
+      </div>
+    </section>
+
+    <section data-pantalla="revisar" hidden>
+      <h1 class="titulo text-4xl sm:text-5xl">¿Todo listo?</h1>
+      <div class="mt-6 rounded-3xl bg-escarcha/70 p-6">
+        <h2 class="subtitulo" id="r-nombre"></h2>
+        <dl class="mt-4 grid grid-cols-2 gap-4" id="r-datos"></dl>
+        <p class="mt-4 whitespace-pre-line break-words" id="r-descripcion"></p>
+        <ul class="mt-5 flex flex-wrap gap-2" id="r-personas"></ul>
+      </div>
+      <div data-repetidos class="nota mt-5" role="status" hidden></div>
+      <label class="mt-5 flex cursor-pointer items-start gap-3"><input type="checkbox" id="autorizado" class="casilla mt-1"><span>Tengo permiso de los participantes para usar sus números en este evento.</span></label>
+    </section>
+
+    <p id="error" class="mt-6 rounded-2xl bg-baya px-5 py-3 text-nieve" role="alert" hidden></p>
+    <div class="mt-8 flex justify-between gap-3">
+      <button type="button" id="atras" class="btn btn-borde">Atrás</button>
+      <button type="submit" id="siguiente" class="btn btn-principal">Siguiente</button>
+    </div>
+  </form>
+
+  <dialog id="retomar" class="m-auto w-[min(28rem,calc(100vw-2.5rem))] rounded-3xl bg-nieve p-7 text-tinta shadow-2xl shadow-pino/40" aria-labelledby="retomar-titulo" aria-describedby="retomar-detalle">
+    <h2 id="retomar-titulo" class="titulo text-3xl">¿Seguimos donde quedaste?</h2>
+    <p id="retomar-detalle" class="mt-3 break-words"></p>
+    <div class="mt-6 flex flex-wrap gap-3">
+      <button type="button" id="retomar-si" class="btn btn-principal" autofocus>Continuar</button>
+      <button type="button" id="retomar-no" class="btn btn-borde">Empezar de nuevo</button>
+    </div>
+  </dialog>
+
+  <template id="plantilla-persona">
+    <div class="persona flex flex-wrap items-start gap-2">
+      <input data-c="nombre" class="campo @lg:w-0 @lg:flex-1" maxlength="60" placeholder="Nombre" aria-label="Nombre">
+      {% campo_whatsapp %}
+      <button type="button" data-quitar class="btn-quitar" aria-label="Quitar persona"><svg viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
+    </div>
+  </template>
+</main>
+{% endblock %}

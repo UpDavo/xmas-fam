@@ -1,0 +1,20 @@
+{
+  "name": "mi-arbolito",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "css": "tailwindcss -i frontend/app.css -o static/dist/app.css --minify",
+    "js": "esbuild frontend/main.js --bundle --splitting --format=esm --minify --target=es2022 --outdir=static/dist --entry-names=app --chunk-names=trozos/[name]-[hash]",
+    "build": "rm -rf static/dist && npm run css && npm run js && mkdir -p static/dist/fuentes && cp node_modules/@fontsource/caprasimo/files/caprasimo-latin-400-normal.woff2 node_modules/@fontsource-variable/albert-sans/files/albert-sans-latin-wght-normal.woff2 node_modules/@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2 static/dist/fuentes/"
+  },
+  "devDependencies": {
+    "@fontsource-variable/albert-sans": "^5.3.1",
+    "@fontsource-variable/caveat": "^5.3.1",
+    "@fontsource/caprasimo": "^5.3.1",
+    "@tailwindcss/cli": "^4.3.5",
+    "esbuild": "^0.28.2",
+    "gsap": "^3.15.1",
+    "tailwindcss": "^4.3.5",
+    "three": "^0.188.0"
+  }
+}

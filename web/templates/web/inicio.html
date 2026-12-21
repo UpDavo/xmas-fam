@@ -1,0 +1,19 @@
+{% extends "web/base.html" %}
+{% block robots %}{% endblock %}
+{% block pagina %}inicio{% endblock %}
+{% block contenido %}
+<main class="portada">
+  <section id="panel" class="portada-panel">
+    <h1 class="titulo text-5xl sm:text-6xl acostado:text-4xl! xl:text-7xl" data-entra>Todos caben bajo el árbol</h1>
+    <div class="mt-8 flex flex-wrap gap-3" data-entra>
+      <a class="btn btn-principal" href="{% url 'crear' %}?tipo=amigo">Sortear amigo secreto</a>
+      <a class="btn btn-borde" href="{% url 'crear' %}?tipo=donaciones">Organizar donaciones</a>
+    </div>
+    {% if mis.proximos %}{% with dia=mis.proximos.0 %}
+    <a href="{% url 'mis_eventos' %}" class="mt-5 flex w-fit max-w-full items-center gap-4 rounded-3xl bg-nieve/90 p-3 pr-6 hover:bg-nieve" data-entra>
+      <span class="hoja-calendario" aria-hidden="true"><span>{{ dia.fecha|date:"M"|lower }}</span><strong>{{ dia.fecha|date:"j" }}</strong><small>{{ dia.fecha|date:"D"|lower }}</small></span>
+      <span class="min-w-0"><span class="block font-semibold text-pino underline decoration-pino/35 underline-offset-4">Mis eventos</span><span class="line-clamp-2 break-words">{% if dia.tarjetas|length > 1 %}{{ dia.tarjetas|length }} eventos{% else %}{{ dia.tarjetas.0.evento.nombre }}{% endif %} {% if dia.faltan == 0 %}hoy{% elif dia.faltan == 1 %}mañana{% else %}en {{ dia.faltan }} días{% endif %}</span></span>
+    </a>{% endwith %}{% endif %}
+  </section>
+</main>
+{% endblock %}

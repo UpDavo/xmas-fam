@@ -1,0 +1,10 @@
+{% extends "web/error.html" %}
+{% block titulo %}Algo falló{% endblock %}
+{% block codigo %}500{% endblock %}
+{% block numero %}500{% endblock %}
+{% block titular %}Se fue la luz del árbol{% endblock %}
+{% block explicacion %}El fallo es nuestro, no tuyo. Espera un momento y vuelve a intentar.{% endblock %}
+{% block acciones %}
+    <button type="button" class="btn btn-principal" data-volver>Intentar de nuevo</button>
+    <a class="btn btn-borde" href="{% url 'inicio' %}">Ir al inicio</a>
+{% endblock %}

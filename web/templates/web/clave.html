@@ -1,0 +1,17 @@
+{% extends "web/base.html" %}
+{% block titulo %}Clave para crear eventos{% endblock %}
+{% block pagina %}entrar{% endblock %}
+{% block contenido %}
+<main class="portada">
+  <section id="panel" class="portada-panel">
+    <h1 class="titulo text-5xl sm:text-6xl acostado:text-3xl!" data-entra>Crea tu evento</h1>
+    <form method="post" action="{% url 'clave_crear' %}" class="mt-8 max-w-sm" data-entra>
+      {% csrf_token %}<input type="hidden" name="tipo" value="{{ tipo }}">
+      <label class="etiqueta" for="clave">Clave para crear eventos</label>
+      <input id="clave" name="clave" type="password" required maxlength="100" autocomplete="current-password" class="campo" aria-describedby="ayuda-clave">
+      <p id="ayuda-clave" class="mt-2 text-tenue">Pídesela a quien administra la página.</p>
+      <button class="btn btn-principal mt-4 w-full">Continuar</button>
+    </form>
+  </section>
+</main>
+{% endblock %}

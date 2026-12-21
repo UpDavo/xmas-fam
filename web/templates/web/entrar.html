@@ -1,0 +1,16 @@
+{% extends "web/base.html" %}
+{% block titulo %}Entrar a un evento{% endblock %}
+{% block pagina %}entrar{% endblock %}
+{% block nav %}{% if hay_eventos %}<a class="enlace" href="{% url 'mis_eventos' %}">Mis eventos</a>{% else %}<a class="enlace" href="{% url 'crear' %}">Crear evento</a>{% endif %}{% endblock %}
+{% block contenido %}
+<main class="portada">
+  <section id="panel" class="portada-panel">
+    <h1 class="titulo text-5xl sm:text-6xl acostado:text-3xl!" data-entra>Entra a tu evento</h1>
+    <form action="{% url 'entrar' %}" class="mt-8 max-w-sm" data-entra>
+      <label class="etiqueta" for="codigo">Código de 6 letras y números</label>
+      <input id="codigo" name="codigo" value="{{ codigo }}" required maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" class="campo text-center font-titulo text-3xl uppercase tracking-[0.2em]">
+      <button class="btn btn-principal mt-4 w-full">Entrar</button>
+    </form>
+  </section>
+</main>
+{% endblock %}

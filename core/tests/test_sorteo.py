@@ -1,0 +1,465 @@
+import json
+import re
+from datetime import timedelta
+from unittest.mock import patch
+
+from django.core import mail
+from django.core.exceptions import PermissionDenied, SuspiciousOperation
+from django.test import Client, SimpleTestCase, TestCase, override_settings
+from django.utils import timezone
+
+from core.models import Donacion, Envio, Evento, Mensaje, Participante
+from core.services.sorteo.contacto import limpiar_whatsapp
+from core.services.sorteo.donacion_service import clave_producto
+from core.services.sorteo.envio_service import EnvioService
+from core.services.sorteo.evento_service import EventoService
+from core.services.sorteo.sorteo_service import SorteoService
+from core.services.whatsapp_service import WhatsAppLimite
+
+
+def datos_evento(**cambios) -> dict:
+    return {
+        "tipo": "amigo", "autorizado": True, "nombre": "Navidad",
+        "fecha": (timezone.localdate() + timedelta(days=4)).isoformat(),
+        "monto": "$5", "lugar": "Casa", "descripcion": "Traer bocaditos",
+        "participantes": [
+            {"nombre": n, "whatsapp": f"099000000{i}"}
+            for i, n in enumerate(("Ana", "Beto", "Carla", "Dani"))],
+        "exclusiones": [], **cambios,
+    }
+
+
+class SorteoTests(SimpleTestCase):
+
+    def test_reparto_valido(self):
+        for n in (3, 4, 10, 60):
+            exclusiones = {(0, 1), (1, 0)} if n > 3 else set()
+            for _ in range(30):
+                r = SorteoService.emparejar(n, exclusiones)
+                self.assertEqual(sorted(r), list(range(n)))
+                self.assertTrue(all(
+                    i != x and (i, x) not in exclusiones
+                    for i, x in enumerate(r)))
+
+    def test_encuentra_la_unica_combinacion(self):
+        n = 14
+        unica = {(i, (i + 1) % n) for i in range(n)}
+        exclusiones = {
+            (a, b) for a in range(n) for b in range(n) if (a, b) not in unica}
+        self.assertEqual(
+            SorteoService.emparejar(n, exclusiones),
+            [(i + 1) % n for i in range(n)])
+
+    def test_combinacion_imposible(self):
+        with self.assertRaises(ValueError):
+            SorteoService.emparejar(3, {(0, 1), (0, 2)})
+
+    def test_whatsapp(self):
+        for entrada in ("0991234567", "991234567", "+593 99 123 4567",
+                        "593991234567", "00593991234567", "+593 0991234567"):
+            self.assertEqual(limpiar_whatsapp(entrada), "+593991234567")
+        for pais, entrada, salida in (
+            ("1", "(305) 123-4567", "+13051234567"),
+            ("57", "300 123 4567", "+573001234567"),
+            ("593", "+34 612345678", "+34612345678"),
+            ("", "+41 79 123 45 67", "+41791234567"),
+        ):
+            self.assertEqual(limpiar_whatsapp(entrada, pais), salida)
+        for pais, mala in (
+            ("593", "123"), ("593", ""), ("593", "022345678"),
+            ("593", "99123456"), ("593", "09912345678"),
+            ("593", "ana@ejemplo.com"), ("593", "99123456a"),
+            ("999", "991234567"), ("57", "991234567"), ("", "12"),
+        ):
+            with self.assertRaises(ValueError, msg=mala):
+                limpiar_whatsapp(mala, pais)
+
+    def test_clave_producto(self):
+        for a, b in (("Pañales", "pañal"), ("Aceites", "aceite"),
+                     ("Dulces", "dulce"), ("Atún", "atunes")):
+            self.assertEqual(clave_producto(a), clave_producto(b))
+
+
+@override_settings(ENVIOS_REALES=False)
+class FlujoTests(TestCase):
+
+    def crear(self, **cambios) -> Evento:
+        return EventoService.crear(datos_evento(**cambios))
+
+    def donaciones(self, numero=3) -> Evento:
+        return self.crear(
+            tipo="donaciones", numero_donaciones=numero,
+            participantes=[{"nombre": "Ana", "whatsapp": "0990000000"}])
+
+    def test_crear_por_http(self):
+        r = self.client.post(
+            "/crear/", json.dumps(datos_evento()),
+            content_type="application/json")
+        self.assertEqual(r.status_code, 201)
+        self.assertContains(self.client.get(r.json()["url"]), "4 participantes")
+        personas = Participante.objects.all()
+        self.assertEqual(
+            {p.amigo_id for p in personas}, {p.id for p in personas})
+        self.assertEqual(Envio.objects.count(), 4)
+
+    def test_errores_de_creacion(self):
+        sin_numero = [
+            {"nombre": n, "correo": f"{n}@a.com"} for n in "ABC"]
+        for cambio in (
+            {"autorizado": False}, {"participantes": []}, {"fecha": "2020-01-01"},
+            {"participantes": sin_numero},
+            {"exclusiones": [[0, 99]]},
+            {"exclusiones": "xx"}, {"tipo": "otro"}, {"participantes": [1, 2, 3]},
+            {"tipo": "donaciones", "numero_donaciones": 0},
+        ):
+            r = self.client.post(
+                "/crear/", json.dumps(datos_evento(**cambio)),
+                content_type="application/json")
+            self.assertEqual(r.status_code, 400, cambio)
+        self.assertEqual(Evento.objects.count(), 0)
+
+    def test_paginas_no_filtran_datos(self):
+        evento = self.crear()
+        publica = self.client.get(f"/e/{evento.codigo.lower()}/").content.decode()
+        panel = self.client.get(f"/o/{evento.token_organizador}/").content.decode()
+        self.assertNotIn("9900000", publica)
+        ajenos = Participante.objects.filter(es_organizador=False)
+        for p in Participante.objects.all():
+            self.assertNotIn(p.token, publica)
+        for p in ajenos:
+            self.assertNotIn(p.token, panel)
+        for ruta in ("/e/ZZZZZZ/", "/p/nada/", "/o/nada/"):
+            self.assertEqual(self.client.get(ruta).status_code, 404)
+
+    def test_mensajes_anonimos_y_deseos(self):
+        self.crear()
+        yo = Participante.objects.select_related("amigo").first()
+        amigo = yo.amigo
+        for i in range(5):
+            self.client.post(f"/p/{yo.token}/mensaje/", {"texto": f"pista {i}"})
+        self.assertEqual(Mensaje.objects.filter(destinatario=amigo).count(), 5)
+        self.client.post(f"/p/{amigo.token}/deseos/", {
+            "texto": ["Libro", "", "Taza", "Cuarto"],
+            "enlace": ["ejemplo.com/libro", "", "", ""]})
+        self.assertEqual(
+            list(amigo.deseos.values_list("texto", flat=True)),
+            ["Libro", "Taza"])
+        self.assertContains(self.client.get(f"/p/{yo.token}/"), "Libro")
+        self.client.post(f"/p/{amigo.token}/deseos/", {
+            "texto": ["Malo"], "enlace": ["javascript://alert(1)"]})
+        self.assertFalse(amigo.deseos.filter(texto="Malo").exists())
+        r = self.client.get(f"/p/{amigo.token}/")
+        self.assertContains(r, "pista 4")
+        self.assertNotContains(r, yo.token)
+
+    def test_envio_de_invitaciones(self):
+        evento = self.crear()
+        ruta = "core.services.sorteo.envio_service.WhatsAppService.send_message"
+        with patch(ruta) as enviar:
+            while EventoService.procesar_envio(
+                evento.token_organizador, "invitacion")["estado"] != "listo":
+                pass
+            EventoService.mensaje_a_todos(evento.token_organizador, "Hola <b>")
+            EventoService.procesar_envio(evento.token_organizador, "aviso")
+        self.assertEqual(enviar.call_count, 5)
+        for numero, texto in (c.args for c in enviar.call_args_list[:4]):
+            yo = Participante.objects.get(whatsapp=numero)
+            self.assertIn(yo.token, texto)
+            self.assertEqual(
+                evento.token_organizador in texto, yo.es_organizador)
+            self.assertNotIn(
+                yo.amigo.nombre, texto.replace("Ana te invitó", ""))
+        self.assertIn("Hola <b>", enviar.call_args.args[1])
+
+    def test_eventos_viejos_con_correo_siguen_enviando(self):
+        evento = self.crear()
+        beto = Participante.objects.get(nombre="Beto")
+        beto.correo, beto.whatsapp = "beto@ejemplo.com", ""
+        beto.save()
+        EventoService.mensaje_a_todos(evento.token_organizador, "Hola <b>")
+        while EventoService.procesar_envio(
+                evento.token_organizador, "aviso")["estado"] != "listo":
+            pass
+        self.assertEqual(mail.outbox[-1].to, ["beto@ejemplo.com"])
+        self.assertIn("Hola &lt;b&gt;", mail.outbox[-1].alternatives[0][0])
+
+    def test_whatsapp_limite_y_error(self):
+        evento = self.crear(participantes=[
+            {"nombre": f"P{i}", "whatsapp": f"099123456{i}"} for i in range(3)])
+        ruta = "core.services.sorteo.envio_service.WhatsAppService.send_message"
+        procesar = lambda: EventoService.procesar_envio(
+                evento.token_organizador, "invitacion")
+        with patch(ruta, side_effect=WhatsAppLimite):
+            self.assertEqual(procesar()["estado"], "pendiente")
+        with patch(ruta, side_effect=ValueError("no existe")):
+            self.assertEqual(procesar()["estado"], "error")
+        with patch(ruta), override_settings(ENVIOS_REALES=True):
+            espera = procesar()
+            self.assertEqual(espera["estado"], "espera")
+            self.assertLessEqual(espera["segundos"], 6)
+        EventoService.reintentar(evento.token_organizador, "invitacion")
+        self.assertEqual(Envio.objects.filter(estado="pendiente").count(), 3)
+
+    def test_corregir_contacto(self):
+        evento = self.crear()
+        beto = Participante.objects.get(nombre="Beto")
+        url = f"/o/{evento.token_organizador}/contacto/{beto.id}/"
+        self.client.post(url, {"whatsapp": "0990000000", "pais": "593"})
+        beto.refresh_from_db()
+        self.assertEqual(beto.whatsapp, "+593990000000")
+        r = self.client.post(
+            url, {"whatsapp": "0990000000", "pais": "593"}, follow=True)
+        self.assertContains(r, "Ese número también es de Ana")
+        self.client.post(url, {"whatsapp": "98 765 4321", "pais": "593"})
+        beto.refresh_from_db()
+        self.assertEqual(beto.whatsapp, "+593987654321")
+        self.assertEqual(beto.envios.count(), 1)
+
+    def test_donaciones_se_multiplican(self):
+        evento = self.donaciones(3)
+        r = self.client.post(f"/e/{evento.codigo}/registro/", {
+            "nombre": "Luis", "whatsapp": "0991234567"})
+        luis = Participante.objects.get(nombre="Luis")
+        self.assertRedirects(r, f"/p/{luis.token}/")
+        ana = Participante.objects.get(nombre="Ana")
+        self.client.post(f"/p/{ana.token}/donar/", {
+            "producto": "Aceite", "cantidad": "1"})
+        self.client.post(f"/p/{luis.token}/donar/", {
+            "producto": "aceites", "cantidad": "2"})
+        contexto = self.client.get(f"/e/{evento.codigo}/").context
+        self.assertEqual(len(contexto["productos"]), 1)
+        self.assertEqual(contexto["productos"][0]["total"], 9)
+        self.assertEqual(contexto["productos"][0]["por_donacion"], 3)
+        for mala in ("0", "-1", "x", ""):
+            self.client.post(f"/p/{ana.token}/donar/", {
+                "producto": "Mal", "cantidad": mala})
+        self.assertFalse(Donacion.objects.filter(producto="Mal").exists())
+
+    def test_quitar_solo_lo_propio(self):
+        evento = self.donaciones(1)
+        ana = Participante.objects.get(nombre="Ana")
+        self.client.post(f"/e/{evento.codigo}/registro/", {
+            "nombre": "Luis", "whatsapp": "0998888888"})
+        luis = Participante.objects.get(nombre="Luis")
+        self.client.post(f"/p/{ana.token}/donar/", {
+            "producto": "Arroz", "cantidad": "4"})
+        d = Donacion.objects.get()
+        self.client.post(f"/p/{luis.token}/donar/{d.id}/quitar/")
+        self.assertTrue(Donacion.objects.exists())
+        self.client.post(
+            f"/o/{evento.token_organizador}/recibida/{d.id}/", {"recibida": "1"})
+        self.client.post(f"/p/{ana.token}/donar/{d.id}/quitar/")
+        self.assertTrue(Donacion.objects.exists())
+        self.client.post(
+            f"/o/{evento.token_organizador}/recibida/{d.id}/", {"recibida": "0"})
+        self.client.post(f"/p/{ana.token}/donar/{d.id}/quitar/")
+        self.assertFalse(Donacion.objects.exists())
+
+    def test_arbol_publico_no_dice_quien_regala(self):
+        evento = self.crear()
+        url = f"/e/{evento.codigo}/arbol/"
+        self.assertContains(self.client.get(url), "0 de 4 regalos")
+        yo = Participante.objects.select_related("amigo").get(nombre="Ana")
+        self.client.post(f"/p/{yo.token}/regalo/", {"listo": "1"})
+        r = self.client.get(f"{url}regalos/").json()
+        self.assertEqual(r["regalos"], [{
+            "id": yo.amigo_id, "titulo": f"Para {yo.amigo.nombre}",
+            "detalle": "Su amigo secreto ya lo tiene listo."}])
+        self.assertEqual(r["resumen"], "1 de 4 regalos bajo el árbol")
+        pagina = self.client.get(url).content.decode()
+        self.assertNotIn("9900000", pagina)
+        for p in Participante.objects.all():
+            self.assertNotIn(p.token, pagina)
+        self.client.post(f"/p/{yo.token}/regalo/", {"listo": "0"})
+        self.assertEqual(
+            self.client.get(f"{url}regalos/").json()["regalos"], [])
+
+    def test_arbol_de_donaciones(self):
+        evento = self.donaciones(3)
+        ana = Participante.objects.get(nombre="Ana")
+        self.client.post(f"/p/{ana.token}/donar/", {
+            "producto": "Aceite", "cantidad": "1"})
+        r = self.client.get(f"/e/{evento.codigo}/arbol/regalos/").json()
+        self.assertEqual(r["regalos"][0]["titulo"], "3 de Aceite")
+        self.assertIn("Lo trae Ana", r["regalos"][0]["detalle"])
+        self.assertEqual(r["resumen"], "1 donación bajo el árbol")
+        self.assertEqual(
+            self.client.get("/e/ZZZZZZ/arbol/").status_code, 404)
+
+    def test_numero_compartido(self):
+        self.crear(participantes=[
+            {"nombre": n, "whatsapp": "0991234567"}
+            for n in ("Anthony", "Daniela", "Lorena")])
+        # Cada persona recibe su propia invitacion aunque compartan telefono.
+        self.assertEqual(Envio.objects.filter(
+            participante__whatsapp="+593991234567").count(), 3)
+
+    def test_donantes_con_el_mismo_numero(self):
+        evento = self.donaciones(1)
+        url = f"/e/{evento.codigo}/registro/"
+        for nombre in ("Luis", "Rosa", "luis"):
+            self.client.post(url, {
+                "nombre": nombre, "whatsapp": "0998888888", "pais": "593"})
+        self.assertEqual(
+            Participante.objects.filter(whatsapp="+593998888888").count(), 2)
+
+    @override_settings(ALLOWED_HOSTS=["127.0.0.1"], BASE_URL="http://otro:1")
+    def test_enlaces_usan_la_direccion_abierta(self):
+        evento = self.crear()
+        base = f"http://127.0.0.1:8001/e/{evento.codigo}/"
+        for ruta in (f"/o/{evento.token_organizador}/",
+                     f"/e/{evento.codigo}/arbol/"):
+            r = self.client.get(ruta, HTTP_HOST="127.0.0.1:8001")
+            self.assertContains(r, f'data-compartir="{base}arbol/"')
+            self.assertNotContains(r, "http://otro:1")
+
+    def test_contador_usa_la_medianoche_local(self):
+        evento = self.crear(fecha="2099-12-25")
+        r = self.client.get(f"/e/{evento.codigo}/arbol/")
+        self.assertContains(r, 'data-empieza="2099-12-25T00:00:00-05:00"')
+        self.assertContains(r, 'data-termina="2099-12-26T00:00:00-05:00"')
+
+    def test_invitaciones_y_mensajes_son_independientes(self):
+        evento = self.crear()
+        base = f"/o/{evento.token_organizador}/"
+        r = self.client.post(f"{base}aviso/", {"texto": "Traigan juegos"})
+        self.assertEqual((r.status_code, r.json()), (201, {"por_enviar": 4}))
+        while self.client.post(
+                f"{base}enviar/", {"tipo": "aviso"}).json()["estado"] != "listo":
+            pass
+        contexto = self.client.get(base).context
+        self.assertEqual(contexto["avisos"]["enviados"], 4)
+        self.assertEqual(contexto["invitaciones"]["pendientes"], 4)
+        self.assertEqual(contexto["mensajes"][0]["enviados"], 4)
+        for ruta, datos in (("aviso", {"texto": " "}), ("enviar", {}),
+                            ("reintentar", {"tipo": "enlace"})):
+            r = self.client.post(f"{base}{ruta}/", datos)
+            self.assertEqual(r.status_code, 400, ruta)
+
+    def test_paginas_de_error(self):
+        ruta = "web.views.evento.EventoService.pagina_publica"
+        cliente = Client(raise_request_exception=False)
+        for falla, estado, texto, registro in (
+            (RuntimeError("clave-secreta"), 500, "Se fue la luz del árbol",
+             "django.request"),
+            (PermissionDenied(), 403, "Esta página no es para ti",
+             "django.request"),
+            (SuspiciousOperation("x"), 400,
+             "No pudimos leer esa dirección", "django.security"),
+        ):
+            with patch(ruta, side_effect=falla), \
+                    self.assertLogs(registro, "WARNING"):
+                r = cliente.get("/e/ABCDEF/")
+            self.assertContains(r, texto, status_code=estado)
+            self.assertNotContains(r, "clave-secreta", status_code=estado)
+        self.assertContains(
+            cliente.get("/nada/"), "Este regalo viene vacío", status_code=404)
+        self.assertContains(
+            cliente.get("/p/x/mensaje/"), "Aquí no hay nada que abrir",
+            status_code=405)
+        self.assertContains(
+            self.client.get(f"/e/{self.crear().codigo}/"),
+            "revisa el mensaje de WhatsApp")
+        r = Client(enforce_csrf_checks=True).post("/p/x/mensaje/")
+        self.assertContains(
+            r, "Esta página caducó", status_code=403)
+
+    def enlace_whatsapp(self, participante) -> str:
+        envio = Envio.objects.get(
+            participante=participante, tipo="invitacion")
+        texto = EnvioService.texto_plano(envio)
+        return re.search(r"/p/\S+", texto).group()
+
+    def test_mis_eventos_guarda_lo_que_se_abre(self):
+        evento, otro = self.crear(nombre="Navidad uno"), self.donaciones()
+        yo = evento.participantes.get(nombre="Beto")
+        self.assertContains(
+            self.client.get("/mis-eventos/"), "Todavía no hay ninguno")
+        self.client.get(f"/p/{yo.token}/")
+        r = self.client.get("/mis-eventos/")
+        self.assertEqual(r.context["mis"]["total"], 1)
+        self.assertNotContains(r, evento.token_organizador)
+        self.client.get(f"/o/{otro.token_organizador}/")
+        r = self.client.get("/mis-eventos/")
+        self.assertEqual(r.context["mis"]["total"], 2)
+        self.assertContains(r, otro.token_organizador)
+        self.assertContains(self.client.get(f"/p/{yo.token}/"), otro.nombre)
+        Evento.objects.filter(id=evento.id).update(
+            fecha=timezone.localdate() - timedelta(days=1))
+        mis = self.client.get("/mis-eventos/").context["mis"]
+        self.assertEqual((len(mis["proximos"]), len(mis["pasados"])), (1, 1))
+        self.client.post("/mis-eventos/olvidar/")
+        r = self.client.get("/mis-eventos/")
+        self.assertEqual(r.context["mis"]["total"], 0)
+
+    def test_volver_desde_el_arbol(self):
+        evento = self.donaciones()
+        yo = evento.participantes.first()
+        arbol, panel = f"/e/{evento.codigo}/arbol/", evento.token_organizador
+        r = self.client.get(arbol)
+        self.assertContains(r, "Quiero donar")
+        self.assertNotContains(r, "Volver a")
+        for ruta, texto in ((f"/p/{yo.token}/", "Volver a mis donaciones"),
+                            (f"/o/{panel}/", "Volver al panel")):
+            self.client.get(ruta)
+            for pagina in (arbol, f"/e/{evento.codigo}/"):
+                r = self.client.get(pagina)
+                self.assertContains(r, texto)
+                self.assertContains(r, f'href="{ruta}"')
+        # Quien solo recibe el arbol compartido no ve enlaces privados.
+        self.assertNotContains(Client().get(arbol), yo.token)
+
+    def test_mis_eventos_por_numero_solo_desde_whatsapp(self):
+        uno = self.crear(nombre="Casa", participantes=[
+            {"nombre": n, "whatsapp": "0991234567"}
+            for n in ("Anthony", "Daniela", "Lorena")])
+        self.crear(nombre="Oficina", participantes=[
+            {"nombre": n, "whatsapp": w} for n, w in (
+                ("Luis", "0990000001"), ("ANTHONY", "0991234567"),
+                ("Eva", "0990000002"))])
+        yo = uno.participantes.get(nombre="Anthony")
+
+        def nombres():
+            mis = self.client.get("/mis-eventos/").context["mis"]
+            return sorted((t["evento"].nombre, t["yo"].nombre)
+                          for d in mis["proximos"] for t in d["tarjetas"])
+
+        # Tener el enlace, o inventar la firma, no abre los demas eventos.
+        self.client.get(f"/p/{yo.token}/")
+        self.client.get(f"/p/{yo.token}/?wa=inventada")
+        self.assertEqual(nombres(), [("Casa", "Anthony")])
+        ruta = self.enlace_whatsapp(yo)
+        self.assertRedirects(self.client.get(ruta), f"/p/{yo.token}/")
+        # Con el mismo telefono, pero sin los secretos de Daniela y Lorena.
+        self.assertEqual(
+            nombres(), [("Casa", "Anthony"), ("Oficina", "ANTHONY")])
+        # Si luego cambian el numero, la firma anterior deja de servir.
+        Participante.objects.filter(id=yo.id).update(whatsapp="+593990000002")
+        otro = Client()
+        otro.get(ruta)
+        self.assertEqual(
+            otro.get("/mis-eventos/").context["mis"]["total"], 1)
+
+    def test_clave_para_crear(self):
+        def crear():
+            return self.client.post(
+                "/crear/", json.dumps(datos_evento()), "application/json")
+
+        def entrar(clave):
+            return self.client.post(
+                "/crear/clave/", {"clave": clave, "tipo": "donaciones"},
+                follow=True)
+
+        with override_settings(CLAVE_CREAR="pino-verde"):
+            self.assertContains(self.client.get("/crear/"), 'name="clave"')
+            self.assertEqual(crear().status_code, 403)
+            for mala in ("", "otra", "Pino-Verde", "ñandú"):
+                self.assertContains(entrar(mala), "Esa clave no es correcta")
+            self.assertEqual(crear().status_code, 403)
+            r = entrar(" pino-verde ")
+            self.assertTemplateUsed(r, "web/crear.html")
+            self.assertEqual(r.context["tipo"], "donaciones")
+            self.assertEqual(crear().status_code, 201)
+        with override_settings(CLAVE_CREAR="nueva"):
+            self.assertEqual(crear().status_code, 403)
+        self.assertEqual(Evento.objects.count(), 1)

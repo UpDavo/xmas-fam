@@ -1,0 +1,90 @@
+{% extends "web/base.html" %}
+{% load whatsapp %}
+{% block titulo %}Organizar {{ evento.nombre }}{% endblock %}
+{% block pagina %}organizador{% endblock %}
+{% block nav %}{% if hay_eventos %}<a class="enlace" href="{% url 'mis_eventos' %}">Mis eventos</a>{% endif %}<a class="enlace" href="{% url 'evento' evento.codigo %}">Ver el evento</a>{% endblock %}
+{% block contenido %}
+<main class="hoja" id="panel">
+  <h1 class="titulo text-4xl sm:text-5xl" data-entra>{{ evento.nombre }}</h1>
+
+  <section class="mt-7 rounded-3xl bg-pino p-6 text-nieve" data-entra>
+    <h2 class="font-semibold">Código del evento</h2>
+    <p class="mt-1 font-titulo text-5xl tracking-[0.12em]">{{ evento.codigo }}</p>
+    <p class="mt-3 break-all">{{ request.scheme }}://{{ request.get_host }}{% url 'evento' evento.codigo %}</p>
+    <div class="mt-4 flex flex-wrap gap-3">
+      <button type="button" class="btn btn-claro" data-copiar="{{ request.scheme }}://{{ request.get_host }}{% url 'evento' evento.codigo %}">Copiar enlace</button>
+      <a class="btn btn-claro" href="{% url 'arbol' evento.codigo %}">Ver el árbol</a><button type="button" class="btn border-nieve text-nieve hover:bg-nieve hover:text-pino" data-compartir="{{ request.scheme }}://{{ request.get_host }}{% url 'arbol' evento.codigo %}" data-titulo="El árbol de {{ evento.nombre }}">Compartir el árbol</button>
+    </div>
+  </section>
+
+  {% if organizador %}<a class="btn btn-borde mt-6" href="{% url 'participante' organizador.token %}" data-entra>{% if evento.es_amigo_secreto %}Ver mi amigo secreto{% else %}Poner mi donación{% endif %}</a>{% endif %}
+
+  {% if simulado %}<p class="nota mt-10" data-entra>Modo de prueba: nadie recibe nada todavía. Las invitaciones y mensajes se imprimen en la consola del servidor.</p>{% endif %}
+
+  <section class="bloque" data-entra data-envio="invitacion" data-url="{% url 'enviar' evento.token_organizador %}" data-url-reintentar="{% url 'reintentar' evento.token_organizador %}" data-pendientes="{{ invitaciones.pendientes }}" data-errores="{{ invitaciones.errores }}">
+    <h2 class="subtitulo">Invitaciones</h2>
+    <p class="mt-2">{% if evento.es_amigo_secreto %}Cada persona recibe un WhatsApp con su enlace privado para descubrir quién es su amigo secreto.{% else %}Cada persona recibe un WhatsApp con su enlace para elegir qué donar.{% endif %}</p>
+    {% if not invitaciones.pendientes and not invitaciones.errores %}<p class="mt-3 font-semibold text-pino">{% if invitaciones.total == 1 %}La invitación ya salió.{% else %}Las {{ invitaciones.total }} invitaciones ya salieron.{% endif %}</p>{% endif %}
+    {% include "web/_progreso.html" %}
+    <div class="mt-4 flex flex-wrap gap-3">
+      {% if invitaciones.pendientes %}<button type="button" class="btn btn-principal" data-enviar>Enviar {{ invitaciones.pendientes }} {{ invitaciones.pendientes|pluralize:"invitación,invitaciones" }}</button>{% endif %}
+      {% if invitaciones.errores %}<button type="button" class="btn btn-borde" data-reintentar>Reintentar {{ invitaciones.errores }} que no {{ invitaciones.errores|pluralize:"salió,salieron" }}</button>{% endif %}
+    </div>
+  </section>
+
+  <section class="bloque" data-entra data-envio="aviso" data-url="{% url 'enviar' evento.token_organizador %}" data-url-reintentar="{% url 'reintentar' evento.token_organizador %}" data-pendientes="{{ avisos.pendientes }}" data-errores="{{ avisos.errores }}">
+    <h2 class="subtitulo">Mensaje a todos</h2>
+    <p class="mt-2">Escribe algo y les llega por WhatsApp a las {{ filas|length }} personas del evento.</p>
+    <form method="post" action="{% url 'aviso' evento.token_organizador %}" class="mt-3" id="form-aviso" data-personas="{{ filas|length }}">
+      {% csrf_token %}
+      <label class="sr-only" for="texto">Mensaje</label>
+      <textarea id="texto" name="texto" required maxlength="1000" rows="3" class="campo campo-largo" placeholder="No olviden los bocaditos y un juego por familia"></textarea>
+      <button class="btn btn-principal mt-3">Enviar mensaje a todos</button>
+    </form>
+    {% include "web/_progreso.html" %}
+    {% if avisos.pendientes or avisos.errores %}<div class="mt-4 flex flex-wrap gap-3">
+      {% if avisos.pendientes %}<button type="button" class="btn btn-borde" data-enviar>Seguir enviando, {{ avisos.pendientes|pluralize:"falta,faltan" }} {{ avisos.pendientes }}</button>{% endif %}
+      {% if avisos.errores %}<button type="button" class="btn btn-borde" data-reintentar>Reintentar {{ avisos.errores }} que no {{ avisos.errores|pluralize:"salió,salieron" }}</button>{% endif %}
+    </div>{% endif %}
+    {% if mensajes %}<h3 class="mt-6 font-semibold">Mensajes que enviaste</h3>
+    <ul class="mt-2 space-y-2">{% for m in mensajes %}<li class="globo bg-escarcha"><p class="whitespace-pre-line break-words">{{ m.texto }}</p><p class="mt-1 text-[0.95rem] text-tenue">{{ m.fecha|date:"j \d\e F, H:i" }}. {% if m.enviados == m.total %}Enviado a todos{% else %}Salieron {{ m.enviados }} de {{ m.total }}{% endif %}.</p></li>{% endfor %}</ul>{% endif %}
+  </section>
+
+  {% if not evento.es_amigo_secreto %}
+  <section class="bloque" data-entra>
+    <h2 class="subtitulo">Donaciones por recoger</h2>
+    {% if productos %}
+    <p class="mt-2">{% if evento.numero_donaciones > 1 %}Son los totales para armar {{ evento.numero_donaciones }} donaciones. {% endif %}Marca cada una cuando la tengas en la mano.</p>
+    <ul class="mt-3 divide-y divide-escarcha">
+      {% for g in productos %}
+      <li class="py-3"><div class="flex items-baseline justify-between gap-4"><p class="min-w-0 break-words font-semibold">{{ g.nombre }}</p><p class="font-titulo text-2xl text-pino">{{ g.total }}</p></div>
+        {% for d in g.donaciones %}
+        <label class="flex cursor-pointer items-center gap-3 py-1.5"><input type="checkbox" class="casilla" data-recibida="{% url 'recibida' evento.token_organizador d.id %}"{% if d.recibida %} checked{% endif %}><span>{{ d.participante.nombre }} trae {{ d.total }}</span></label>
+        {% endfor %}</li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="mt-2 text-tenue">Todavía no hay donaciones. Comparte el código para que se registren.</p>{% endif %}
+  </section>
+  {% endif %}
+
+  <section class="bloque" data-entra>
+    <h2 class="subtitulo">{{ filas|length }} participante{{ filas|length|pluralize }}</h2>
+    <ul class="mt-3 divide-y divide-escarcha">
+      {% for f in filas %}
+      <li class="py-4">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+          <p class="font-semibold">{{ f.persona.nombre }}</p>
+          {% if evento.es_amigo_secreto %}<p class="text-[0.95rem] text-tenue">{% if f.persona.visto_en %}Ya abrió su regalo{% else %}Aún no lo abre{% endif %}</p>{% endif %}
+        </div>
+        <ul data-persona="{{ f.persona.id }}">{% for e in f.envios %}<li class="text-[0.95rem] {% if e.estado == 'error' %}text-baya{% else %}text-tenue{% endif %}">{% if e.estado == 'enviado' %}Invitación enviada{% elif e.estado == 'error' %}No salió su invitación{% else %}Invitación por enviar{% endif %}{% if e.error %}. {{ e.error }}{% endif %}</li>{% endfor %}</ul>
+        <details class="mt-1"><summary class="enlace w-fit cursor-pointer text-[0.95rem]">Cambiar WhatsApp</summary>
+          <form method="post" action="{% url 'contacto' evento.token_organizador f.persona.id %}" class="mt-3 flex flex-col gap-2 @lg:flex-row @lg:items-start">{% csrf_token %}
+            {% campo_whatsapp valor=f.persona.whatsapp %}
+            <button class="btn btn-borde shrink-0">Guardar</button></form></details>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section class="bloque" data-entra><h2 class="subtitulo mb-4">Datos del evento</h2>{% include "web/_datos_evento.html" %}</section>
+</main>
+{% endblock %}

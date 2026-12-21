@@ -1,0 +1,21 @@
+<ol class="space-y-6">
+  {% for dia in dias %}
+  <li class="flex items-start gap-4">
+    <time datetime="{{ dia.fecha|date:'Y-m-d' }}" class="hoja-calendario{% if dia.faltan < 0 %} pasada{% endif %}">
+      <span>{{ dia.fecha|date:"M"|lower }}</span><strong>{{ dia.fecha|date:"j" }}</strong><small>{{ dia.fecha|date:"D"|lower }}</small>
+    </time>
+    <div class="min-w-0 flex-1 space-y-3">
+      {% if dia.faltan >= 0 %}<p class="font-semibold {% if dia.faltan == 0 %}text-baya{% else %}text-pino{% endif %}">{% if dia.faltan == 0 %}¡Es hoy!{% elif dia.faltan == 1 %}Mañana{% else %}Faltan {{ dia.faltan }} días{% endif %}{% if dia.tarjetas|length > 1 %}, tienes {{ dia.tarjetas|length }} eventos{% endif %}</p>{% endif %}
+      {% for t in dia.tarjetas %}
+      <article class="tarjeta-evento {% if t.evento.es_amigo_secreto %}de-amigo{% else %}de-donacion{% endif %}">
+        <h3 class="break-words font-titulo text-xl leading-tight text-pino"><a href="{% url 'participante' t.yo.token %}" class="after:absolute after:inset-0 after:rounded-3xl">{{ t.evento.nombre }}</a></h3>
+        <p class="mt-1 font-semibold">{% if t.evento.es_amigo_secreto %}Amigo secreto{% else %}Donaciones{% endif %}</p>
+        <p class="break-words text-tenue">{{ t.evento.lugar }}</p>
+        <p class="mt-2 text-[0.95rem]">Entras como <b class="break-words">{{ t.yo.nombre }}</b>{% if t.evento.es_amigo_secreto and not t.yo.visto_en %}. Aún no abres tu regalo{% endif %}.</p>
+        {% if t.organizo %}<a class="enlace relative z-10 mt-2 inline-block py-1" href="{% url 'organizador' t.evento.token_organizador %}">Panel para organizar</a>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </li>
+  {% endfor %}
+</ol>

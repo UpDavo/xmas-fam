@@ -1,0 +1,10 @@
+{% extends "web/error.html" %}
+{% block titulo %}Sin acceso{% endblock %}
+{% block codigo %}403{% endblock %}
+{% block numero %}403{% endblock %}
+{% block titular %}Esta página no es para ti{% endblock %}
+{% block explicacion %}Es privada de otra persona del evento. Entra con el enlace que te llegó por WhatsApp.{% endblock %}
+{% block acciones %}
+    <a class="btn btn-principal" href="{% url 'entrar' %}">Entrar con código</a>
+    <a class="btn btn-borde" href="{% url 'inicio' %}">Ir al inicio</a>
+{% endblock %}

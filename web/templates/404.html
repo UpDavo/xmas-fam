@@ -1,0 +1,10 @@
+{% extends "web/error.html" %}
+{% block titulo %}No encontramos esta página{% endblock %}
+{% block codigo %}404{% endblock %}
+{% block numero %}404{% endblock %}
+{% block titular %}Este regalo viene vacío{% endblock %}
+{% block explicacion %}El enlace está incompleto o el evento ya no existe. Ábrelo otra vez desde tu WhatsApp o entra con el código del evento.{% endblock %}
+{% block acciones %}
+    <a class="btn btn-principal" href="{% url 'entrar' %}">Entrar con código</a>
+    <a class="btn btn-borde" href="{% url 'inicio' %}">Ir al inicio</a>
+{% endblock %}

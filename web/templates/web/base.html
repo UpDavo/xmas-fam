@@ -1,0 +1,51 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>{% block titulo %}Mi Arbolito{% endblock %}</title>
+  <meta name="description" content="Sortea amigos secretos y organiza donaciones de Navidad.">
+  <meta name="theme-color" content="#d5e1df">
+  {% block compartir %}{% endblock %}
+  {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+  <link rel="icon" href="{% static 'icono.svg' %}">
+  <link rel="preload" href="{% static 'dist/fuentes/caprasimo-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'dist/app.css' %}">
+  <script type="module" src="{% static 'dist/app.js' %}"></script>
+</head>
+<body data-pagina="{% block pagina %}{% endblock %}" data-csrf="{{ csrf_token }}">
+  <canvas id="escena" class="fixed inset-0 h-lvh w-full" aria-hidden="true"></canvas>
+  <div id="rotulo" class="pointer-events-none fixed left-0 top-0 z-30 max-w-60 rounded-xl bg-pino px-3 py-1.5 text-sm text-nieve opacity-0" aria-hidden="true"></div>
+  <div id="tarjeta" class="fixed left-0 top-0 z-30 w-max max-w-72 rounded-3xl bg-nieve px-5 py-4 shadow-xl shadow-pino/25" role="status" hidden>
+    <p id="tarjeta-titulo" class="break-words pr-8 font-titulo text-2xl leading-tight text-baya"></p>
+    <p id="tarjeta-detalle" class="mt-1 break-words"></p>
+    <button type="button" id="tarjeta-cerrar" class="absolute right-2 top-2 grid size-9 place-items-center rounded-full text-pino hover:bg-escarcha" aria-label="Cerrar"><svg viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
+  </div>
+  {% if escena %}{{ escena|json_script:"datos-escena" }}{% endif %}
+
+  <header class="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5 py-4 sm:px-10 sm:py-6">
+    <a href="{% url 'inicio' %}" class="pointer-events-auto whitespace-nowrap font-titulo text-xl text-pino max-[24rem]:text-lg">Mi Arbolito</a>
+    <nav class="pointer-events-auto flex gap-4 whitespace-nowrap sm:gap-5 text-[0.95rem] font-semibold text-pino">
+      {% block nav %}{% if hay_eventos %}<a class="enlace" href="{% url 'mis_eventos' %}">Mis eventos</a>{% else %}<a class="enlace" href="{% url 'entrar' %}">Tengo un código</a>{% endif %}{% endblock %}
+    </nav>
+  </header>
+
+  {% block contenido %}{% endblock %}
+
+  <dialog id="confirmar" aria-labelledby="confirmar-titulo" class="m-auto w-[min(30rem,calc(100vw-2.5rem))] rounded-3xl bg-nieve p-7 text-tinta shadow-xl">
+    <h2 id="confirmar-titulo" class="subtitulo"></h2>
+    <p id="confirmar-detalle" class="mt-3"></p>
+    <blockquote id="confirmar-texto" class="globo mt-4 max-h-48 overflow-y-auto whitespace-pre-line bg-escarcha" tabindex="0" hidden></blockquote>
+    <form method="dialog" class="mt-6 flex flex-wrap justify-end gap-3">
+      <button class="btn btn-borde" value="" autofocus>Cancelar</button>
+      <button class="btn btn-principal" value="si" id="confirmar-si"></button>
+    </form>
+  </dialog>
+
+  <div class="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex flex-col items-center gap-2 px-5" role="status" aria-live="polite" id="avisos">
+    {% for m in messages %}
+    <p class="aviso {% if m.tags == 'error' %}bg-baya{% elif m.tags == 'ojo' %}aviso-ojo{% else %}bg-pino{% endif %}">{{ m }}</p>
+    {% endfor %}
+  </div>
+</body>
+</html>

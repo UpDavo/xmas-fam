@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#d5e1df;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#d5e1df;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#f8fbfa;border-radius:20px;overflow:hidden;">
+<tr><td align="center" style="background:#12403b;padding:32px 32px 28px;">
+  <table role="presentation" cellpadding="0" cellspacing="0" align="center">
+    <tr><td align="center" style="font-size:26px;line-height:24px;color:#e0b354;">&#9733;</td></tr>
+    <tr><td align="center"><div style="width:34px;height:14px;background:#3d9186;border-radius:8px;margin:0 auto 3px;"></div><div style="width:62px;height:16px;background:#3d9186;border-radius:9px;margin:0 auto 3px;"></div><div style="width:92px;height:18px;background:#3d9186;border-radius:10px;margin:0 auto;"></div><div style="width:14px;height:12px;background:#2a1c14;margin:0 auto;"></div></td></tr>
+  </table>
+  <h1 style="margin:18px 0 0;font-family:Georgia,serif;font-size:28px;line-height:34px;color:#f8fbfa;">{{ evento.nombre }}</h1>
+</td></tr>
+<tr><td style="padding:32px;font-family:Helvetica,Arial,sans-serif;font-size:17px;line-height:27px;color:#14231f;">
+  <p style="margin:0 0 18px;">Hola {{ participante.nombre }},</p>
+  {% if envio.tipo == "aviso" %}
+  <p style="margin:0 0 12px;">{{ organizador }} escribió a todos:</p>
+  <div style="margin:0 0 22px;padding:16px 20px;background:#e4eeec;border-radius:14px;">{{ envio.texto|linebreaksbr }}</div>
+  {% elif envio.tipo == "enlace" %}
+  <p style="margin:0 0 22px;">Este es tu enlace personal. Guárdalo y no lo compartas.</p>
+  {% elif evento.es_amigo_secreto %}
+  <p style="margin:0 0 22px;">{% if participante.es_organizador %}Tu evento está listo y tú también participas.{% else %}{{ organizador }} te invitó a su amigo secreto.{% endif %} El sorteo ya se hizo: abre tu regalo para saber quién te tocó.</p>
+  {% else %}
+  <p style="margin:0 0 22px;">{% if participante.es_organizador %}Tu evento está listo.{% else %}{{ organizador }} te invitó a donar.{% endif %} Mira lo que ya llevan los demás y elige qué quieres poner bajo el árbol.</p>
+  {% endif %}
+  <p style="margin:0 0 6px;"><strong>Fecha:</strong> {{ fecha }}</p>
+  <p style="margin:0 0 6px;"><strong>Lugar:</strong> {{ evento.lugar }}</p>
+  {% if evento.monto %}<p style="margin:0 0 6px;"><strong>Monto a gastar:</strong> {{ evento.monto }}</p>{% endif %}
+  {% if envio.tipo == "invitacion" and evento.descripcion %}<p style="margin:20px 0 0;">{{ evento.descripcion|linebreaksbr }}</p>{% endif %}
+  <p style="margin:30px 0 8px;"><a href="{{ enlace }}" style="display:inline-block;padding:15px 28px;background:#b3202e;color:#ffffff;font-weight:bold;text-decoration:none;border-radius:999px;">{{ boton }}</a></p>
+  {% if enlace_organizador %}<p style="margin:24px 0 0;font-size:15px;line-height:23px;">Para organizar el evento usa tu <a href="{{ enlace_organizador }}" style="color:#12403b;font-weight:bold;">panel privado</a>.</p>{% endif %}
+</td></tr>
+</table></td></tr></table>
+</body></html>

@@ -1,0 +1,47 @@
+{% extends "web/base.html" %}
+{% block titulo %}Donar en {{ evento.nombre }}{% endblock %}
+{% block pagina %}donar{% endblock %}
+{% block nav %}{% if hay_eventos %}<a class="enlace" href="{% url 'mis_eventos' %}">Mis eventos</a>{% endif %}<a class="enlace" href="{% url 'evento' evento.codigo %}">Ver el evento</a>{% endblock %}
+{% block contenido %}
+<main class="hoja" id="panel">
+  <h1 class="titulo text-4xl sm:text-5xl" data-entra>{{ yo.nombre }}, ¿qué quieres poner bajo el árbol?</h1>
+  {% if evento.numero_donaciones > 1 %}<p class="mt-4 text-lg" data-entra>Vamos a armar {{ evento.numero_donaciones }} donaciones iguales.</p>{% endif %}
+  <form method="post" action="{% url 'donar' yo.token %}" class="mt-7" data-entra data-numero="{{ evento.numero_donaciones }}">
+    {% csrf_token %}
+    <div class="grid gap-3 @lg:grid-cols-[1fr_8rem]">
+      <div><label class="etiqueta" for="producto">Producto</label><input id="producto" name="producto" required maxlength="80" autocomplete="off" class="campo" placeholder="Arroz de 1 kilo" aria-describedby="repetido"></div>
+      <div><label class="etiqueta" for="cantidad">{% if evento.numero_donaciones > 1 %}Por donación{% else %}Cantidad{% endif %}</label><input id="cantidad" name="cantidad" required type="number" min="1" max="100000" value="1" class="campo"></div>
+    </div>
+    {% if evento.numero_donaciones > 1 %}<p id="total-traer" class="mt-3 text-lg" role="status"></p>{% endif %}
+    <p id="repetido" class="mt-3 rounded-2xl bg-laton/20 px-5 py-3" role="status" hidden></p>
+    <button class="btn btn-principal mt-4">Poner bajo el árbol</button>
+  </form>
+
+  <section class="bloque" data-entra>
+    <h2 class="subtitulo">Lo que ya hay</h2>
+    <div class="mt-3">
+    {% if productos %}
+    <ul class="divide-y divide-escarcha" id="productos">
+      {% for g in productos %}
+      <li class="py-3" data-producto="{{ g.nombre }}" data-total="{{ g.total }}">
+        <div class="flex items-baseline justify-between gap-4"><p class="min-w-0 break-words font-semibold">{{ g.nombre }}</p><p class="font-titulo text-2xl text-pino">{{ g.total }}</p></div>
+        {% for d in g.donaciones %}
+        <div class="flex items-center justify-between gap-4 text-[0.95rem] text-tenue">
+          <span>{% if d.participante_id == yo.id %}Tú traes{% else %}{{ d.participante.nombre }} trae{% endif %} {{ d.total }}{% if evento.numero_donaciones > 1 %}, {{ d.cantidad }} por donación{% endif %}</span>
+          {% if d.participante_id == yo.id and not d.recibida %}<form method="post" action="{% url 'quitar_donacion' yo.token d.id %}">{% csrf_token %}<button class="enlace" aria-label="Quitar {{ d.producto }}">Quitar</button></form>{% endif %}
+        </div>
+        {% endfor %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-tenue">Todavía no hay donaciones. La tuya será el primer regalo bajo el árbol.</p>{% endif %}
+    </div>
+  </section>
+  <p class="mt-6"><a class="enlace" href="{% url 'arbol' evento.codigo %}">Ver todo en el árbol</a></p>
+  <section class="bloque" data-entra><h2 class="subtitulo mb-4">{{ evento.nombre }}</h2>{% include "web/_datos_evento.html" %}</section>
+    {% if otros.proximos %}<section class="bloque" data-entra>
+      <h2 class="subtitulo mb-5">Tus otros eventos</h2>
+      {% include "web/_dias.html" with dias=otros.proximos %}
+    </section>{% endif %}
+</main>
+{% endblock %}

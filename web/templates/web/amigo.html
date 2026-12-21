@@ -1,0 +1,82 @@
+{% extends "web/base.html" %}
+{% block titulo %}Tu amigo secreto en {{ evento.nombre }}{% endblock %}
+{% block pagina %}amigo{% endblock %}
+{% block nav %}{% if hay_eventos %}<a class="enlace" href="{% url 'mis_eventos' %}">Mis eventos</a>{% endif %}<a class="enlace" href="{% url 'evento' evento.codigo %}">Ver el evento</a>{% endblock %}
+{% block contenido %}
+<main class="hoja" id="panel" data-visto="{% if yo.visto_en %}1{% endif %}" data-url-visto="{% url 'visto' yo.token %}">
+  <section id="cerrado"{% if yo.visto_en %} hidden{% endif %}>
+    <h1 class="titulo text-4xl sm:text-5xl">{{ yo.nombre }}, este regalo es para ti</h1>
+    <p class="mt-5 text-lg leading-relaxed">Dentro está el nombre de tu amigo secreto. Ábrelo cuando nadie esté mirando.</p>
+    <button type="button" id="abrir" class="btn btn-principal mt-7">Abrir el regalo</button>
+  </section>
+
+  <div id="abierto"{% if not yo.visto_en %} hidden{% endif %}>
+    <h1 data-entra><span class="block text-lg font-semibold">Tu amigo secreto es</span>
+      <span id="nombre-amigo" class="titulo mt-1 block break-words text-6xl text-baya sm:text-7xl">{{ amigo.nombre }}</span></h1>
+    <div class="mt-7" data-entra>{% include "web/_datos_evento.html" %}</div>
+
+    <section class="bloque" data-entra>
+      <h2 class="subtitulo">Lo que le gustaría recibir</h2>
+      {% if deseos_amigo %}
+      <ul class="mt-3 space-y-2">
+        {% for d in deseos_amigo %}
+        <li class="flex items-center justify-between gap-4 rounded-2xl bg-escarcha/60 px-5 py-3"><span class="min-w-0 break-words font-semibold">{{ d.texto }}</span>{% if d.enlace %}<a class="enlace shrink-0" href="{{ d.enlace }}" target="_blank" rel="noopener noreferrer nofollow">Ver regalo</a>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="mt-2 text-tenue">{{ amigo.nombre }} aún no puso ideas. Vuelve a mirar antes de la fiesta.</p>{% endif %}
+    </section>
+
+    <section class="bloque rounded-3xl bg-escarcha/70 p-6" data-entra>
+      <h2 class="subtitulo">{% if yo.regalo_listo_en %}Su regalo ya está bajo el árbol{% else %}¿Ya tienes su regalo?{% endif %}</h2>
+      <p class="mt-2">{% if yo.regalo_listo_en %}Todos pueden ver que hay un regalo para {{ amigo.nombre }}, pero no quién lo puso.{% else %}Avísalo y aparecerá en el árbol del evento con el nombre de {{ amigo.nombre }}. Nadie sabrá que es tuyo.{% endif %}</p>
+      <form method="post" action="{% url 'regalo' yo.token %}" class="mt-4 flex flex-wrap items-center gap-4">
+        {% csrf_token %}<input type="hidden" name="listo" value="{% if yo.regalo_listo_en %}0{% else %}1{% endif %}">
+        <button class="btn {% if yo.regalo_listo_en %}btn-borde{% else %}btn-principal{% endif %}">{% if yo.regalo_listo_en %}Quitarlo del árbol{% else %}Ponerlo bajo el árbol{% endif %}</button>
+        <a class="enlace" href="{% url 'arbol' evento.codigo %}">Ver el árbol</a>
+      </form>
+    </section>
+
+    <section class="bloque" data-entra>
+      <h2 class="subtitulo">Déjale mensajes a {{ amigo.nombre }}</h2>
+      <p class="mt-2">Los lee en su página privada del evento. Puedes escribir todos los que quieras y nunca verá quién los manda.</p>
+      <form method="post" action="{% url 'mensaje' yo.token %}" id="form-mensaje" data-para="{{ amigo.nombre }}" class="mt-4">
+        {% csrf_token %}
+        <label class="sr-only" for="texto">Mensaje</label>
+        <textarea id="texto" name="texto" required maxlength="1000" rows="3" class="campo campo-largo" placeholder="Una pista, una broma, un saludo"></textarea>
+        <button class="btn btn-principal mt-3">Enviar mensaje</button>
+      </form>
+      {% if enviados %}
+      <details class="mt-5"><summary class="enlace cursor-pointer">Ver los que enviaste ({{ enviados|length }})</summary>
+        <ul class="mt-3 space-y-2">{% for m in enviados %}<li class="globo ml-8 bg-pino text-nieve">{{ m.texto }}</li>{% endfor %}</ul></details>
+      {% endif %}
+    </section>
+
+    <section class="bloque" data-entra>
+      <h2 class="subtitulo">Mensajes para ti</h2>
+      {% if recibidos %}
+      <ul class="mt-4 space-y-3">{% for m in recibidos %}<li class="globo mr-8 bg-escarcha"><p class="whitespace-pre-line break-words">{{ m.texto }}</p><p class="mt-1 text-sm text-tenue">{{ m.creado_en|date:"j \d\e F, H:i" }}</p></li>{% endfor %}</ul>
+      {% else %}<p class="mt-2 text-tenue">Quien te va a regalar todavía no escribe. Sus mensajes aparecerán aquí.</p>{% endif %}
+    </section>
+
+    <section class="bloque" data-entra>
+      <h2 class="subtitulo">Tus 3 ideas de regalo</h2>
+      <p class="mt-2">Solo las ve la persona que te regala.</p>
+      <form method="post" action="{% url 'deseos' yo.token %}" class="mt-4 space-y-5">
+        {% csrf_token %}
+        {% for f in mis_deseos %}
+        <fieldset class="grid gap-2 @lg:grid-cols-2">
+          <legend class="etiqueta">Idea {{ f.posicion }}</legend>
+          <input name="texto" value="{{ f.deseo.texto|default_if_none:'' }}" maxlength="120" class="campo" placeholder="Qué te gustaría" aria-label="Regalo {{ f.posicion }}">
+          <input name="enlace" value="{{ f.deseo.enlace|default_if_none:'' }}" maxlength="500" inputmode="url" class="campo" placeholder="Enlace, si tienes" aria-label="Enlace del regalo {{ f.posicion }}">
+        </fieldset>
+        {% endfor %}
+        <button class="btn btn-borde">Guardar mis ideas</button>
+      </form>
+    </section>
+    {% if otros.proximos %}<section class="bloque" data-entra>
+      <h2 class="subtitulo mb-5">Tus otros eventos</h2>
+      {% include "web/_dias.html" with dias=otros.proximos %}
+    </section>{% endif %}
+  </div>
+</main>
+{% endblock %}

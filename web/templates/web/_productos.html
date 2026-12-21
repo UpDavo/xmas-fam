@@ -1,0 +1,16 @@
+{% if productos %}
+<ul class="divide-y divide-escarcha" id="productos">
+  {% for g in productos %}
+  <li class="flex items-baseline justify-between gap-4 py-3">
+    <div class="min-w-0">
+      <p class="break-words font-semibold">{{ g.nombre }}</p>
+      <p class="text-[0.95rem] text-tenue">{% for d in g.donaciones %}{{ d.participante.nombre }} trae {{ d.total }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      {% if evento.numero_donaciones > 1 %}<p class="text-[0.95rem] text-tenue">{{ g.por_donacion }} para cada donación</p>{% endif %}
+    </div>
+    <p class="shrink-0 font-titulo text-2xl text-pino">{{ g.total }}</p>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="text-tenue">Todavía no hay donaciones. La primera aparecerá como regalo bajo el árbol.</p>
+{% endif %}

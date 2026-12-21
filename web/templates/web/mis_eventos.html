@@ -1,0 +1,21 @@
+{% extends "web/base.html" %}
+{% block titulo %}Mis eventos{% endblock %}
+{% block pagina %}mis{% endblock %}
+{% block nav %}<a class="enlace" href="{% url 'crear' %}">Crear evento</a>{% endblock %}
+{% block contenido %}
+<main class="hoja" id="panel">
+  <h1 class="titulo text-4xl sm:text-5xl" data-entra>Mis eventos</h1>
+  {% if mis.total %}
+  {% if mis.proximos %}<section class="mt-7" data-entra aria-label="Próximos">{% include "web/_dias.html" with dias=mis.proximos %}</section>
+  {% else %}<p class="mt-4" data-entra>No tienes eventos por venir.</p>{% endif %}
+  {% if mis.pasados %}<section class="bloque" data-entra><h2 class="subtitulo mb-5">Ya pasaron</h2>{% include "web/_dias.html" with dias=mis.pasados %}</section>{% endif %}
+  {% else %}
+  <p class="mt-4 text-lg leading-relaxed" data-entra>Todavía no hay ninguno en este dispositivo. Abre el enlace que te llegó por WhatsApp y el evento quedará guardado aquí.</p>
+  {% endif %}
+  <div class="bloque flex flex-wrap items-center gap-4" data-entra>
+    <a class="btn btn-borde" href="{% url 'entrar' %}">Entrar con código</a>
+    {% if mis.total %}<form method="post" action="{% url 'olvidar_eventos' %}">{% csrf_token %}<button class="enlace min-h-11">Borrar la lista de este dispositivo</button></form>{% endif %}
+  </div>
+  {% if mis.total %}<p class="mt-4 text-[0.95rem] text-tenue" data-entra>¿Falta alguno? Ábrelo desde el enlace que te llegó por WhatsApp y se agrega aquí.</p>{% endif %}
+</main>
+{% endblock %}

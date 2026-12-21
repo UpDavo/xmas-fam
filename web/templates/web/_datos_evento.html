@@ -1,0 +1,17 @@
+<dl class="grid grid-cols-2 gap-x-6 gap-y-4">
+  <div><dt class="dato">Fecha</dt><dd>{{ evento.fecha|date:"j \d\e F \d\e Y" }}</dd></div>
+  <div><dt class="dato">Lugar</dt><dd class="break-words">{{ evento.lugar }}</dd></div>
+  {% if evento.monto %}<div><dt class="dato">Monto a gastar</dt><dd>{{ evento.monto }}</dd></div>{% endif %}
+  {% if not evento.es_amigo_secreto %}<div><dt class="dato">Donaciones por armar</dt><dd>{{ evento.numero_donaciones }}</dd></div>{% endif %}
+</dl>
+{% if evento.descripcion %}
+<div class="nota-navidena" data-nota>
+  <svg viewBox="0 0 64 40" class="absolute -top-5 left-1/2 h-10 w-16 -translate-x-1/2" aria-hidden="true">
+    <g fill="#1b655f"><path d="M31 24C27 13 16 7 4 9c4 3 3 6 0 9 6-1 7 2 7 6 5-4 8-2 10 2 2-3 6-4 10-2Z"/><path d="M33 24C37 13 48 7 60 9c-4 3-3 6 0 9-6-1-7 2-7 6-5-4-8-2-10 2-2-3-6-4-10-2Z"/></g>
+    <g fill="none" stroke="#12403b" stroke-width="1.200" stroke-linecap="round"><path d="M29 22C23 16 16 13 9 12M35 22c6-6 13-9 20-10"/></g>
+    <g fill="#b3202e"><circle cx="26.500" cy="27" r="5"/><circle cx="37.500" cy="27" r="5"/><circle cx="32" cy="20" r="5"/></g>
+    <g fill="#fff" opacity=".7"><circle cx="25" cy="25.300" r="1.200"/><circle cx="36" cy="25.300" r="1.200"/><circle cx="30.500" cy="18.300" r="1.200"/></g>
+  </svg>
+  <p class="nota-papel">{{ evento.descripcion }}</p>
+</div>
+{% endif %}
