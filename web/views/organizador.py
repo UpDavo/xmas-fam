@@ -18,6 +18,18 @@ def panel(request, token):
 
 @require_POST
 @o_404
+def borrar(request, token):
+    try:
+        nombre = EventoService.eliminar(token, request.POST.get("codigo", ""))
+    except ValueError as e:
+        messages.error(request, str(e))
+        return redirect("organizador", token=token)
+    messages.success(request, f"Borraste {nombre}.")
+    return redirect("mis_eventos")
+
+
+@require_POST
+@o_404
 def enviar(request, token):
     try:
         return JsonResponse(EventoService.procesar_envio(

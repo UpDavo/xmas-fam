@@ -293,6 +293,16 @@ class EventoService:
         return contexto
 
     @staticmethod
+    def eliminar(token: str, codigo: str) -> str:
+        """Borra el evento si quien organiza escribe su codigo."""
+        evento = EventoService._por_token(token)
+        if codigo.strip().upper() != evento.codigo:
+            raise ValueError(
+                "Ese no es el código del evento. No se borró nada.")
+        EventoRepository.eliminar(evento)
+        return evento.nombre
+
+    @staticmethod
     def _tipo_envio(tipo: str) -> str:
         if tipo not in (Envio.Tipo.INVITACION, Envio.Tipo.AVISO):
             raise ValueError("Tipo de envío no válido")

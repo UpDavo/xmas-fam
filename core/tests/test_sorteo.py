@@ -463,3 +463,31 @@ class FlujoTests(TestCase):
         with override_settings(CLAVE_CREAR="nueva"):
             self.assertEqual(crear().status_code, 403)
         self.assertEqual(Evento.objects.count(), 1)
+
+    def test_borrar_evento(self):
+        evento, otro = self.crear(), self.donaciones()
+        yo = evento.participantes.first()
+        Mensaje.objects.create(
+            remitente=yo, destinatario=yo.amigo, texto="Hola")
+        panel = f"/o/{evento.token_organizador}/"
+        self.client.get(panel)
+        self.client.get(f"/p/{yo.token}/")
+        self.assertEqual(self.client.get(f"{panel}borrar/").status_code, 405)
+        r = self.client.post(
+            f"{panel}borrar/", {"codigo": otro.codigo}, follow=True)
+        self.assertContains(r, "No se borró nada")
+        # El enlace personal no sirve para borrar.
+        r = self.client.post(
+            f"/o/{yo.token}/borrar/", {"codigo": evento.codigo})
+        self.assertEqual(r.status_code, 404)
+        self.assertTrue(Evento.objects.filter(id=evento.id).exists())
+        r = self.client.post(
+            f"{panel}borrar/", {"codigo": evento.codigo.lower()}, follow=True)
+        self.assertContains(r, "Borraste Navidad")
+        self.assertEqual(r.context["mis"]["total"], 0)
+        self.assertEqual(list(Evento.objects.all()), [otro])
+        self.assertEqual(Mensaje.objects.count(), 0)
+        self.assertFalse(
+            Envio.objects.exclude(participante__evento=otro).exists())
+        for ruta in (panel, f"/p/{yo.token}/", f"/e/{evento.codigo}/"):
+            self.assertEqual(self.client.get(ruta).status_code, 404)

@@ -18,3 +18,8 @@ class EventoRepository:
     @staticmethod
     def por_token(token: str) -> Evento | None:
         return Evento.objects.filter(token_organizador=token).first()
+
+    @staticmethod
+    def eliminar(evento: Evento) -> None:
+        """Se lleva participantes, mensajes, deseos, donaciones y envios."""
+        evento.delete()
