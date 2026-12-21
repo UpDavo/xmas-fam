@@ -14,7 +14,6 @@ from core.repositories.sorteo.envio_repository import EnvioRepository
 from core.repositories.sorteo.participante_repository import (
     ParticipanteRepository,
 )
-from core.services.sorteo.mis_eventos_service import MisEventosService
 from core.services.whatsapp_service import WhatsAppLimite, WhatsAppService
 
 logger = logging.getLogger(__name__)
@@ -120,8 +119,7 @@ class EnvioService:
         organizador = ParticipanteRepository.organizador(evento.id)
         enlace = f"{settings.BASE_URL}/p/{participante.token}/"
         if envio.canal == Envio.Canal.WHATSAPP:
-            # Prueba que quien lo abre recibio el mensaje en ese numero.
-            enlace += f"?wa={MisEventosService.firma(participante)}"
+            enlace = f"{settings.BASE_URL}/i/{participante.clave}"
         return {
             "envio": envio,
             "participante": participante,

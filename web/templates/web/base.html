@@ -32,16 +32,6 @@
 
   {% block contenido %}{% endblock %}
 
-  <dialog id="confirmar" aria-labelledby="confirmar-titulo" class="m-auto w-[min(30rem,calc(100vw-2.5rem))] rounded-3xl bg-nieve p-7 text-tinta shadow-xl">
-    <h2 id="confirmar-titulo" class="subtitulo"></h2>
-    <p id="confirmar-detalle" class="mt-3"></p>
-    <blockquote id="confirmar-texto" class="globo mt-4 max-h-48 overflow-y-auto whitespace-pre-line bg-escarcha" tabindex="0" hidden></blockquote>
-    <form method="dialog" class="mt-6 flex flex-wrap justify-end gap-3">
-      <button class="btn btn-borde" value="" autofocus>Cancelar</button>
-      <button class="btn btn-principal" value="si" id="confirmar-si"></button>
-    </form>
-  </dialog>
-
   <div class="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex flex-col items-center gap-2 px-5" role="status" aria-live="polite" id="avisos">
     {% for m in messages %}
     <p class="aviso {% if m.tags == 'error' %}bg-baya{% elif m.tags == 'ojo' %}aviso-ojo{% else %}bg-pino{% endif %}">{{ m }}</p>

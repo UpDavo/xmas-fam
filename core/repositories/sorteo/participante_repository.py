@@ -2,6 +2,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from core.models import Evento, Exclusion, Participante
+from core.models.sorteo.participante import nueva_clave
 
 
 class ParticipanteRepository:
@@ -24,6 +25,10 @@ class ParticipanteRepository:
             Participante.objects.select_related("evento", "amigo")
             .filter(token=token).first()
         )
+
+    @staticmethod
+    def por_clave(clave: str) -> Participante | None:
+        return Participante.objects.filter(clave=clave).first()
 
     @staticmethod
     def por_id(evento_id: int, participante_id: int) -> Participante | None:
@@ -66,8 +71,11 @@ class ParticipanteRepository:
 
     @staticmethod
     def actualizar_whatsapp(participante: Participante, whatsapp: str) -> None:
+        """Con otro numero, el enlace corto anterior deja de servir."""
+        if participante.whatsapp != whatsapp:
+            participante.clave = nueva_clave()
         participante.whatsapp = whatsapp
-        participante.save(update_fields=["whatsapp"])
+        participante.save(update_fields=["whatsapp", "clave"])
 
     @staticmethod
     def con_regalo_listo(evento_id: int) -> list[Participante]:

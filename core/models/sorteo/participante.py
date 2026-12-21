@@ -1,6 +1,15 @@
+import secrets
+
 from django.db import models
 
 from core.models.sorteo.evento import Evento, nuevo_token
+
+# Sin letras ni numeros que se confundan al copiarlos a mano.
+ALFABETO = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def nueva_clave() -> str:
+    return "".join(secrets.choice(ALFABETO) for _ in range(10))
 
 
 class Participante(models.Model):
@@ -11,6 +20,9 @@ class Participante(models.Model):
     # Puede repetirse: una familia comparte telefono.
     whatsapp = models.CharField(max_length=20, blank=True)
     token = models.CharField(max_length=40, unique=True, default=nuevo_token)
+    # Enlace corto (/i/clave) que solo viaja por WhatsApp: abrirlo prueba que
+    # el numero es suyo. Se renueva cuando cambia el numero.
+    clave = models.CharField(max_length=12, unique=True, default=nueva_clave)
     es_organizador = models.BooleanField(default=False)
     # A quien le regala. Nulo en los eventos de donaciones.
     amigo = models.OneToOneField(

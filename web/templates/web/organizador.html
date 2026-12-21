@@ -37,19 +37,7 @@
   <section class="bloque" data-entra data-envio="aviso" data-url="{% url 'enviar' evento.token_organizador %}" data-url-reintentar="{% url 'reintentar' evento.token_organizador %}" data-pendientes="{{ avisos.pendientes }}" data-errores="{{ avisos.errores }}">
     <h2 class="subtitulo">Mensaje a todos</h2>
     <p class="mt-2">Les llega por WhatsApp a las {{ filas|length }} personas del evento.</p>
-    <button type="button" class="btn btn-principal mt-4" data-abrir="dialogo-aviso">Escribir mensaje</button>
-    <dialog id="dialogo-aviso" aria-labelledby="aviso-titulo" class="m-auto w-[min(34rem,calc(100vw-2.5rem))] rounded-3xl bg-nieve p-7 text-tinta shadow-xl">
-      <h2 id="aviso-titulo" class="subtitulo">Mensaje a todos</h2>
-      <form method="post" action="{% url 'aviso' evento.token_organizador %}" class="mt-4" id="form-aviso" data-personas="{{ filas|length }}">
-        {% csrf_token %}
-        <label class="etiqueta" for="texto">¿Qué les quieres decir?</label>
-        <textarea id="texto" name="texto" required autofocus maxlength="1000" rows="5" class="campo campo-largo" placeholder="No olviden los bocaditos y un juego por familia"></textarea>
-        <div class="mt-5 flex flex-wrap justify-end gap-3">
-          <button type="button" class="btn btn-borde" data-cerrar>Cancelar</button>
-          <button class="btn btn-principal">Enviar a todos</button>
-        </div>
-      </form>
-    </dialog>
+    <button type="button" class="btn btn-principal mt-4" id="escribir-aviso" data-url="{% url 'aviso' evento.token_organizador %}" data-personas="{{ filas|length }}">Escribir mensaje</button>
     {% include "web/_progreso.html" %}
     {% if avisos.pendientes or avisos.errores %}<div class="mt-4 flex flex-wrap gap-3">
       {% if avisos.pendientes %}<button type="button" class="btn btn-borde" data-enviar>Seguir enviando, {{ avisos.pendientes|pluralize:"falta,faltan" }} {{ avisos.pendientes }}</button>{% endif %}
@@ -86,18 +74,11 @@
           {% if evento.es_amigo_secreto %}<p class="text-[0.95rem] text-tenue">{% if f.persona.visto_en %}Ya abrió su regalo{% else %}Aún no lo abre{% endif %}</p>{% endif %}
         </div>
         <ul data-persona="{{ f.persona.id }}">{% for e in f.envios %}<li class="text-[0.95rem] {% if e.estado == 'error' %}text-baya{% else %}text-tenue{% endif %}">{% if e.estado == 'enviado' %}Invitación enviada{% elif e.estado == 'error' %}No salió su invitación{% else %}Invitación por enviar{% endif %}{% if e.error %}. {{ e.error }}{% endif %}</li>{% endfor %}</ul>
-        <button type="button" class="enlace mt-1 py-1 text-[0.95rem]" data-abrir="contacto-{{ f.persona.id }}" aria-label="Cambiar WhatsApp de {{ f.persona.nombre }}">Cambiar WhatsApp</button>
-        <dialog id="contacto-{{ f.persona.id }}" aria-labelledby="contacto-titulo-{{ f.persona.id }}" class="m-auto w-[min(28rem,calc(100vw-2.5rem))] rounded-3xl bg-nieve p-7 text-tinta shadow-xl">
-          <h2 id="contacto-titulo-{{ f.persona.id }}" class="subtitulo break-words">WhatsApp de {{ f.persona.nombre }}</h2>
-          <p class="mt-2">Al guardar, su invitación queda lista para enviarse a este número.</p>
-          <form method="post" action="{% url 'contacto' evento.token_organizador f.persona.id %}" class="mt-4">{% csrf_token %}
-            {% campo_whatsapp valor=f.persona.whatsapp %}
-            <div class="mt-5 flex flex-wrap justify-end gap-3">
-              <button type="button" class="btn btn-borde" data-cerrar>Cancelar</button>
-              <button class="btn btn-principal">Guardar</button>
-            </div>
-          </form>
-        </dialog>
+        <button type="button" class="enlace mt-1 py-1 text-[0.95rem]" data-contacto="{{ f.persona.nombre }}" aria-label="Cambiar WhatsApp de {{ f.persona.nombre }}">Cambiar WhatsApp</button>
+        <template><form method="post" action="{% url 'contacto' evento.token_organizador f.persona.id %}">{% csrf_token %}
+          <p class="mb-4">Al guardar, su invitación queda lista para enviarse a este número.</p>
+          {% campo_whatsapp valor=f.persona.whatsapp %}
+        </form></template>
       </li>
       {% endfor %}
     </ul>

@@ -13,6 +13,7 @@ from core.services.sorteo.contacto import limpiar_whatsapp
 from core.services.sorteo.donacion_service import clave_producto
 from core.services.sorteo.envio_service import EnvioService
 from core.services.sorteo.evento_service import EventoService
+from core.services.sorteo.mis_eventos_service import MisEventosService
 from core.services.sorteo.sorteo_service import SorteoService
 from core.services.whatsapp_service import WhatsAppLimite
 
@@ -167,7 +168,8 @@ class FlujoTests(TestCase):
         self.assertEqual(enviar.call_count, 5)
         for numero, texto in (c.args for c in enviar.call_args_list[:4]):
             yo = Participante.objects.get(whatsapp=numero)
-            self.assertIn(yo.token, texto)
+            self.assertIn(f"/i/{yo.clave}", texto)
+            self.assertNotIn(yo.token, texto)
             self.assertEqual(
                 evento.token_organizador in texto, yo.es_organizador)
             self.assertNotIn(
@@ -373,7 +375,7 @@ class FlujoTests(TestCase):
         envio = Envio.objects.get(
             participante=participante, tipo="invitacion")
         texto = EnvioService.texto_plano(envio)
-        return re.search(r"/p/\S+", texto).group()
+        return re.search(r"/i/\w+", texto).group()
 
     def test_mis_eventos_guarda_lo_que_se_abre(self):
         evento, otro = self.crear(nombre="Navidad uno"), self.donaciones()
@@ -438,10 +440,19 @@ class FlujoTests(TestCase):
         # Con el mismo telefono, pero sin los secretos de Daniela y Lorena.
         self.assertEqual(
             nombres(), [("Casa", "Anthony"), ("Oficina", "ANTHONY")])
-        # Si luego cambian el numero, la firma anterior deja de servir.
-        Participante.objects.filter(id=yo.id).update(whatsapp="+593990000002")
+        # Los mensajes enviados con la firma larga siguen sirviendo.
+        vieja = f"/p/{yo.token}/?wa={MisEventosService.firma(yo)}"
+        viejo = Client()
+        self.assertRedirects(viejo.get(vieja), f"/p/{yo.token}/")
+        self.assertEqual(
+            viejo.get("/mis-eventos/").context["mis"]["total"], 2)
+        # Si luego cambian el numero, ninguno de los dos prueba nada.
+        self.client.post(
+            f"/o/{uno.token_organizador}/contacto/{yo.id}/",
+            {"pais": "593", "whatsapp": "0990000002"})
         otro = Client()
-        otro.get(ruta)
+        self.assertEqual(otro.get(ruta).status_code, 404)
+        otro.get(vieja)
         self.assertEqual(
             otro.get("/mis-eventos/").context["mis"]["total"], 1)
 

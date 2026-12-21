@@ -8,6 +8,7 @@ from core.models import Participante
 from core.repositories.sorteo.participante_repository import (
     ParticipanteRepository,
 )
+from core.services.sorteo.errores import NoEncontrado
 
 firmador = signing.Signer(salt="whatsapp-comprobado")
 
@@ -27,8 +28,18 @@ class MisEventosService:
     """
 
     @staticmethod
+    def abrir_enlace_corto(clave: str) -> tuple[str, list[str] | None]:
+        """Token de la pagina personal y [numero, nombre] comprobado."""
+        yo = ParticipanteRepository.por_clave(clave)
+        if not yo:
+            raise NoEncontrado()
+        telefono = (
+            [yo.whatsapp, clave_nombre(yo.nombre)] if yo.whatsapp else None)
+        return yo.token, telefono
+
+    @staticmethod
     def firma(participante: Participante) -> str:
-        """Viaja solo dentro del mensaje de WhatsApp."""
+        """Forma anterior (?wa=): hay mensajes enviados que la llevan."""
         return firmador.signature(
             f"{participante.id}:{participante.whatsapp}")
 

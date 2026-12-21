@@ -1,3 +1,4 @@
+import { confirmar } from "./modal.js";
 import gsap from "gsap";
 import { borrarBorrador, guardarBorrador, leerBorrador } from "./borrador.js";
 import { crearSelector } from "./selector.js";
@@ -225,23 +226,23 @@ export function iniciarAsistente(arbol) {
     mostrar(destino);
   }
 
-  function preguntar(b) {
-    const caja = $("#retomar"), n = b.personas.filter((p) => p.nombre || p.numero).length;
+  async function preguntar(b) {
+    const n = b.personas.filter((p) => p.nombre || p.numero).length;
     const cuando = new Date(b.guardado), hoy = cuando.toDateString() === new Date().toDateString();
     const hora = cuando.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
     const dia = hoy ? "hoy" : `el ${cuando.toLocaleDateString("es", { day: "numeric", month: "long" })}`;
     const que = b.tipo === "amigo" ? "un amigo secreto" : "un evento de donaciones";
-    $("#retomar-detalle").textContent = `Dejaste sin terminar ${b.campos.nombre.trim() ? `"${b.campos.nombre.trim()}", ` : ""}${que} con ${n} ${n === 1 ? "persona" : "personas"}. Se guardó en este dispositivo ${dia} a las ${hora}.`;
-    const cerrar = (accion) => {
-      const fin = () => { caja.close(); guardar = true; accion(); };
-      reducido ? fin() : gsap.to(caja, { opacity: 0, y: 16, duration: 0.18, ease: "power2.in", onComplete: fin });
-    };
-    $("#retomar-si").addEventListener("click", () => cerrar(() => retomar(b)), { once: true });
-    $("#retomar-no").addEventListener("click", () => cerrar(() => { borrarBorrador(); $('[data-c="nombre"]', yo).focus(); }), { once: true });
-    // Escape no debe perder nada: equivale a continuar.
-    caja.addEventListener("cancel", (e) => { e.preventDefault(); $("#retomar-si").click(); });
-    caja.showModal();
-    if (!reducido) gsap.fromTo(caja, { opacity: 0, y: 30, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.7)" });
+    const detalle = `Dejaste sin terminar ${b.campos.nombre.trim() ? `"${b.campos.nombre.trim()}", ` : ""}${que} con ${n} ${n === 1 ? "persona" : "personas"}. Se guardó en este dispositivo ${dia} a las ${hora}.`;
+    // Solo el boton descarta. Escape, o que el modal no cargue, no pierden nada.
+    let descartar = false;
+    await confirmar({
+      titulo: "¿Seguimos donde quedaste?", detalle, boton: "Continuar", cancelButtonText: "Empezar de nuevo",
+      focusCancel: false, allowOutsideClick: false,
+    }, (r) => { descartar = r.dismiss === "cancel"; }).catch(() => {});
+    guardar = true;
+    if (!descartar) return retomar(b);
+    borrarBorrador();
+    $('[data-c="nombre"]', yo).focus();
   }
 
   function resumen() {

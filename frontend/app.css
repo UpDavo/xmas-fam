@@ -1,4 +1,5 @@
 @import "tailwindcss" source("../web/templates");
+@import "sweetalert2/dist/sweetalert2.css" layer(base);
 @source "./*.js";
 
 @font-face {
@@ -105,7 +106,16 @@
   .aviso { @apply max-w-lg rounded-full px-6 py-3 text-center font-semibold text-white shadow-lg shadow-pino/20; }
 
   .aviso-ojo { @apply bg-[#f6e3b4] text-tinta; }
-  dialog::backdrop { background: rgb(18 64 59 / 0.45); }
+  /* SweetAlert2 con la ropa de la pagina. */
+  .modal { @apply block w-[min(32rem,calc(100vw-2.5rem))] rounded-3xl bg-nieve p-7 text-left font-sans text-[1.0625rem] text-tinta shadow-xl; }
+  .modal-titulo { @apply m-0 max-w-none break-words p-0 text-left font-titulo text-2xl font-normal leading-tight text-pino; }
+  .modal-cuerpo { @apply m-0 mt-3 overflow-visible p-0 text-left text-[1em] leading-normal text-tinta; }
+  .modal .etiqueta { @apply m-0 mb-1.5 mt-4 block text-left; }
+  .modal .campo-largo { @apply m-0 h-auto w-full bg-white text-[1em] text-tinta shadow-none; }
+  .modal .modal-falla { @apply m-0 mt-2 justify-start bg-transparent p-0 text-[0.95rem] text-baya before:hidden; }
+  .modal-botones { @apply m-0 mt-6 flex w-full flex-wrap justify-end gap-3 p-0; }
+  .modal-botones .btn { @apply m-0; }
+  .swal2-container.swal2-backdrop-show { background: rgb(18 64 59 / 0.45); }
   /* Nota de papel con borde de baston de caramelo, colgada del acebo. */
   .nota-navidena { @apply relative mx-1 mb-3 mt-11 rounded-lg p-2.5 shadow-lg shadow-pino/20; rotate: -1.2deg;
     background: repeating-linear-gradient(135deg, var(--color-baya) 0 12px, #fff 12px 24px); }

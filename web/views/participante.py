@@ -11,6 +11,15 @@ from web.views.comunes import o_404
 
 @require_GET
 @o_404
+def enlace_corto(request, clave):
+    token, telefono = MisEventosService.abrir_enlace_corto(clave)
+    if telefono:
+        recuerdo.recordar_telefono(request, telefono)
+    return redirect("participante", token=token)
+
+
+@require_GET
+@o_404
 def detalle(request, token):
     contexto = ParticipanteService.pagina(token)
     recuerdo.recordar_participante(request, contexto["yo"])

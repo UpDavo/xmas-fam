@@ -1,4 +1,5 @@
 import gsap from "gsap";
+import { confirmar, escribir, formulario } from "./modal.js";
 import { prepararTelefono } from "./telefono.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -44,28 +45,20 @@ function entrada(ambito = document) {
   if (e.length) gsap.from(e, { opacity: 0, y: 18, duration: 0.6, stagger: 0.06, ease: "power2.out", clearProps: "all" });
 }
 
-// Pregunta antes de mandar algo que ya no se puede recuperar.
-function confirmar({ titulo, detalle, texto = "", boton }) {
-  const d = $("#confirmar"), cita = $("#confirmar-texto");
-  $("#confirmar-titulo").textContent = titulo;
-  $("#confirmar-detalle").textContent = detalle;
-  $("#confirmar-si").textContent = boton;
-  cita.textContent = texto;
-  cita.hidden = !texto;
-  d.returnValue = "";
-  d.showModal();
-  return new Promise((listo) => d.addEventListener("close", () => listo(d.returnValue === "si"), { once: true }));
-}
+const sinModal = () => avisar("No se pudo abrir. Revisa tu conexión.", true);
 
 // Mensaje anonimo: un formulario normal que espera el si.
 function confirmarMensaje() {
   const f = $("#form-mensaje");
   f?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const texto = f.elements.texto.value.trim();
-    if (!texto) return avisar("Escribe un mensaje", true);
-    if (await confirmar({ titulo: `¿Enviar este mensaje a ${f.dataset.para}?`, texto, boton: "Sí, enviar",
-      detalle: "No sabrá que fuiste tú. Después no se puede borrar." })) f.submit();
+    const { para } = f.dataset;
+    const texto = await escribir({ clave: "amigo", titulo: `Mensaje para ${para}`, etiqueta: "¿Qué le quieres decir?",
+      ejemplo: "Una pista, una broma, un saludo", boton: "Enviar mensaje",
+      pregunta: { titulo: `¿Enviar este mensaje a ${para}?`, detalle: "No sabrá que fuiste tú. Después no se puede borrar.", boton: "Sí, enviar" } }).catch(sinModal);
+    if (!texto) return;
+    f.elements.texto.value = texto;
+    f.submit();
   });
 }
 
@@ -196,35 +189,25 @@ function organizador() {
   for (const s of secciones) {
     const { urlReintentar, envio: tipo, pendientes, errores } = s.dataset;
     $("[data-enviar]", s)?.addEventListener("click", async () => {
-      if (await confirmar(preguntar(s, Number(pendientes)))) despachar(s);
+      if (await confirmar(preguntar(s, Number(pendientes))).catch(sinModal)) despachar(s);
     });
     // Reintentar tambien manda lo que siga pendiente.
     $("[data-reintentar]", s)?.addEventListener("click", async () => {
-      if (await confirmar(preguntar(s, Number(errores) + Number(pendientes)))) despachar(s, () => pedir(urlReintentar, { tipo }));
+      if (await confirmar(preguntar(s, Number(errores) + Number(pendientes))).catch(sinModal)) despachar(s, () => pedir(urlReintentar, { tipo }));
     });
   }
-  // Cerrar no borra lo escrito: al volver a abrir sigue ahi.
-  const dialogo = $("#dialogo-aviso"), campo = $("#texto", dialogo);
-  $$("[data-abrir]").forEach((b) => b.addEventListener("click", () => {
-    const d = document.getElementById(b.dataset.abrir);
-    d.showModal();
-    d.querySelector("input:not([type=hidden]), textarea").focus();
-  }));
-  $$("[data-cerrar]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
-  campo.addEventListener("input", () => campo.setCustomValidity(campo.value && !campo.value.trim() ? "Escribe un mensaje" : ""));
-  $("#form-aviso").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const f = e.currentTarget, texto = campo.value.trim();
-    const seguro = await confirmar({ titulo: "¿Enviar este mensaje a todos?", texto, boton: "Sí, enviar a todos",
-      detalle: `Le llegará por WhatsApp a ${personas(Number(f.dataset.personas))}. No se puede deshacer.` });
-    if (!seguro) return;
-    dialogo.close();
-    despachar(f.closest("[data-envio]"), async () => {
-      const n = await pedir(f.action, { texto });
-      f.reset();
-      return n;
-    });
+  $("#escribir-aviso").addEventListener("click", async (e) => {
+    const b = e.currentTarget;
+    const texto = await escribir({ clave: "todos", titulo: "Mensaje a todos", etiqueta: "¿Qué les quieres decir?",
+      ejemplo: "No olviden los bocaditos y un juego por familia", boton: "Enviar a todos",
+      pregunta: { titulo: "¿Enviar este mensaje a todos?", boton: "Sí, enviar a todos",
+        detalle: `Le llegará por WhatsApp a ${personas(Number(b.dataset.personas))}. No se puede deshacer.` } }).catch(sinModal);
+    if (texto) despachar(b.closest("[data-envio]"), () => pedir(b.dataset.url, { texto }));
   });
+  $$("[data-contacto]").forEach((b) => b.addEventListener("click", () => formulario({
+    plantilla: b.nextElementSibling, titulo: `WhatsApp de ${b.dataset.contacto}`, boton: "Guardar",
+    preparar: (f) => $$("[data-telefono]", f).forEach(prepararTelefono),
+  }).catch(sinModal)));
   $$("[data-recibida]").forEach((c) => c.addEventListener("change", async () => {
     try {
       const r = await publicar(c.dataset.recibida, { recibida: c.checked ? "1" : "0" });

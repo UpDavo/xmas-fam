@@ -19,6 +19,7 @@ urlpatterns = [
     path("e/<str:codigo>/arbol/regalos/", evento.regalos, name="regalos"),
     path("e/<str:codigo>/registro/", evento.registrar, name="registrar"),
 
+    path("i/<str:clave>", participante.enlace_corto, name="enlace_corto"),
     path("p/<str:token>/", participante.detalle, name="participante"),
     path("p/<str:token>/visto/", participante.visto, name="visto"),
     path("p/<str:token>/regalo/", participante.regalo, name="regalo"),

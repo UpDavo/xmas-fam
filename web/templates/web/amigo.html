@@ -40,10 +40,8 @@
       <h2 class="subtitulo">Déjale mensajes a {{ amigo.nombre }}</h2>
       <p class="mt-2">Los lee en su página privada del evento. Puedes escribir todos los que quieras y nunca verá quién los manda.</p>
       <form method="post" action="{% url 'mensaje' yo.token %}" id="form-mensaje" data-para="{{ amigo.nombre }}" class="mt-4">
-        {% csrf_token %}
-        <label class="sr-only" for="texto">Mensaje</label>
-        <textarea id="texto" name="texto" required maxlength="1000" rows="3" class="campo campo-largo" placeholder="Una pista, una broma, un saludo"></textarea>
-        <button class="btn btn-principal mt-3">Enviar mensaje</button>
+        {% csrf_token %}<input type="hidden" name="texto">
+        <button class="btn btn-principal">Escribir mensaje</button>
       </form>
       {% if enviados %}
       <details class="mt-5"><summary class="enlace cursor-pointer">Ver los que enviaste ({{ enviados|length }})</summary>
