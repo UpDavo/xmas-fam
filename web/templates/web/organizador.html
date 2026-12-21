@@ -66,6 +66,7 @@
 
   <section class="bloque" data-entra>
     <h2 class="subtitulo">{{ filas|length }} participante{{ filas|length|pluralize }}</h2>
+    {% if evento.es_amigo_secreto %}<button type="button" class="btn btn-borde mt-4" id="ver-parejas" data-url="{% url 'parejas' evento.token_organizador %}"{% if organizador %} data-juega{% endif %}>Ver quién regala a quién</button>{% endif %}
     <ul class="mt-3 divide-y divide-escarcha">
       {% for f in filas %}
       <li class="py-4">

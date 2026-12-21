@@ -30,6 +30,7 @@ urlpatterns = [
          participante.quitar_donacion, name="quitar_donacion"),
 
     path("o/<str:token>/", organizador.panel, name="organizador"),
+    path("o/<str:token>/parejas/", organizador.parejas, name="parejas"),
     path("o/<str:token>/borrar/", organizador.borrar, name="borrar"),
     path("o/<str:token>/enviar/", organizador.enviar, name="enviar"),
     path("o/<str:token>/reintentar/", organizador.reintentar,

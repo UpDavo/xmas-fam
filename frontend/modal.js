@@ -37,6 +37,24 @@ export async function confirmar({ titulo, detalle, texto = "", boton, ...mas }, 
   return r.isConfirmed;
 }
 
+// Lista de quien regala a quien.
+export async function mostrarParejas(parejas) {
+  const Swal = await cargar();
+  const lista = document.createElement("ul");
+  lista.className = "max-h-[50svh] divide-y divide-escarcha overflow-y-auto";
+  lista.tabIndex = 0;
+  for (const { regala, recibe } of parejas) {
+    const li = document.createElement("li"), a = document.createElement("strong"), b = document.createElement("strong");
+    li.className = "break-words py-3";
+    a.textContent = regala;
+    b.textContent = recibe;
+    b.className = "text-baya";
+    li.append(a, " le regala a ", b);
+    lista.append(li);
+  }
+  await Swal.fire({ titleText: "Quién regala a quién", html: lista, confirmButtonText: "Cerrar", showCancelButton: false });
+}
+
 // Escribir y confirmar. Cancelar la confirmacion vuelve al texto, y lo escrito
 // sigue ahi al abrirlo otra vez. Devuelve el texto o null.
 const borradores = {};

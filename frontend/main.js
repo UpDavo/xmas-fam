@@ -1,6 +1,6 @@
 import gsap from "gsap";
 import { cargando, prepararCarga } from "./carga.js";
-import { confirmar, escribir, formulario } from "./modal.js";
+import { confirmar, escribir, formulario, mostrarParejas } from "./modal.js";
 import { prepararTelefono } from "./telefono.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -214,6 +214,18 @@ function organizador() {
       pregunta: { titulo: "¿Enviar este mensaje a todos?", boton: "Sí, enviar a todos",
         detalle: `Le llegará por WhatsApp a ${personas(Number(b.dataset.personas))}. No se puede deshacer.` } }).catch(sinModal);
     if (texto) despachar(b.closest("[data-envio]"), () => pedir(b.dataset.url, { texto }));
+  });
+  $("#ver-parejas")?.addEventListener("click", async (e) => {
+    const b = e.currentTarget;
+    try {
+      if (!await confirmar({ titulo: "¿Ver todas las parejas?", boton: "Sí, ver",
+        detalle: "juega" in b.dataset ? "Tú también participas: vas a saber quién te regala a ti." : "Vas a saber quién le regala a cada persona." })) return;
+      b.disabled = true;
+      const r = await publicar(b.dataset.url);
+      if (!r.ok) throw new Error();
+      await mostrarParejas((await r.json()).parejas);
+    } catch { avisar("No se pudieron ver las parejas. Revisa tu conexión.", true); }
+    finally { b.disabled = false; }
   });
   $$("[data-contacto]").forEach((b) => b.addEventListener("click", () => formulario({
     plantilla: b.nextElementSibling, titulo: `WhatsApp de ${b.dataset.contacto}`, boton: "Guardar",

@@ -298,6 +298,27 @@ class FlujoTests(TestCase):
         self.client.post(f"{url}regalo/", {"listo": "0"})
         self.assertNotIn(yo.amigo_id, [r["id"] for r in regalos()])
 
+    def test_parejas_solo_para_quien_organiza(self):
+        evento = self.crear()
+        url = f"/o/{evento.token_organizador}/parejas/"
+        self.assertEqual(self.client.get(url).status_code, 405)
+        r = self.client.post(url)
+        self.assertEqual(r["Cache-Control"], "no-store")
+        self.assertEqual(
+            {(p["regala"], p["recibe"]) for p in r.json()["parejas"]},
+            {(p.nombre, p.amigo.nombre) for p in
+             Participante.objects.select_related("amigo")})
+        yo = Participante.objects.first()
+        for ajeno in (yo.token, evento.codigo, "x"):
+            self.assertEqual(
+                self.client.post(f"/o/{ajeno}/parejas/").status_code, 404)
+        panel = self.client.get(f"/o/{evento.token_organizador}/")
+        self.assertContains(panel, "Ver quién regala a quién")
+        self.assertNotContains(panel, "le regala a")
+        otro = self.donaciones()
+        self.assertNotContains(
+            self.client.get(f"/o/{otro.token_organizador}/"), "ver-parejas")
+
     def test_arbol_de_donaciones(self):
         evento = self.donaciones(3)
         ana = Participante.objects.get(nombre="Ana")

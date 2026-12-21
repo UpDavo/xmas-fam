@@ -18,6 +18,14 @@ def panel(request, token):
 
 @require_POST
 @o_404
+def parejas(request, token):
+    respuesta = JsonResponse({"parejas": EventoService.parejas(token)})
+    respuesta["Cache-Control"] = "no-store"
+    return respuesta
+
+
+@require_POST
+@o_404
 def borrar(request, token):
     try:
         nombre = EventoService.eliminar(token, request.POST.get("codigo", ""))

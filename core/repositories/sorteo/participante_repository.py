@@ -63,6 +63,12 @@ class ParticipanteRepository:
         Participante.objects.bulk_update([p for p, _ in parejas], ["amigo"])
 
     @staticmethod
+    def con_amigo(evento_id: int) -> list[Participante]:
+        return list(
+            Participante.objects.select_related("amigo")
+            .filter(evento_id=evento_id, amigo__isnull=False))
+
+    @staticmethod
     def crear_exclusiones(
         pares: list[tuple[Participante, Participante]]
     ) -> None:

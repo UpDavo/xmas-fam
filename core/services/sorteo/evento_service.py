@@ -311,6 +311,14 @@ class EventoService:
         return contexto
 
     @staticmethod
+    def parejas(token: str) -> list[dict]:
+        """Quien regala a quien. Va aparte del panel, que no debe revelarlo."""
+        evento = EventoService._por_token(token)
+        return [
+            {"regala": p.nombre, "recibe": p.amigo.nombre}
+            for p in ParticipanteRepository.con_amigo(evento.id)]
+
+    @staticmethod
     def eliminar(token: str, codigo: str) -> str:
         """Borra el evento si quien organiza escribe su codigo."""
         evento = EventoService._por_token(token)
