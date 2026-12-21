@@ -1,4 +1,5 @@
 import gsap from "gsap";
+import { cargando, prepararCarga } from "./carga.js";
 import { confirmar, escribir, formulario } from "./modal.js";
 import { prepararTelefono } from "./telefono.js";
 
@@ -7,6 +8,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const pagina = document.body.dataset.pagina;
 const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 if (reducido) gsap.defaults({ duration: 0.01 });
+
+prepararCarga();
 
 const publicar = (url, datos = {}) => fetch(url, {
   method: "POST", keepalive: true,
@@ -58,6 +61,7 @@ function confirmarMensaje() {
       pregunta: { titulo: `¿Enviar este mensaje a ${para}?`, detalle: "No sabrá que fuiste tú. Después no se puede borrar.", boton: "Sí, enviar" } }).catch(sinModal);
     if (!texto) return;
     f.elements.texto.value = texto;
+    cargando("Enviando");
     f.submit();
   });
 }
@@ -81,8 +85,14 @@ function amigo(arbol) {
     panel.scrollTo({ top: 0, behavior: reducido ? "auto" : "smooth" });
     tl.to(cerrado, { opacity: 0, y: -12, duration: 0.4 }, 0.2);
     tl.add(() => {
+      const antes = panel.getBoundingClientRect().top;
       cerrado.hidden = true;
       abierto.hidden = false;
+      const ahora = panel.getBoundingClientRect().top;
+      if (antes - ahora > 1 && !reducido) {
+        gsap.from(panel, { y: antes - ahora, duration: 0.8, ease: "power2.inOut", clearProps: "transform" });
+        arbol?.acompanar(antes, ahora, 0.8);
+      } else arbol?.ajustar();
       const nombre = $("#nombre-amigo");
       nombre.tabIndex = -1;
       nombre.focus({ preventScroll: true });
@@ -165,6 +175,7 @@ function organizador() {
       }
       await esperar(0.6);
       removeEventListener("beforeunload", alSalir);
+      cargando();
       location.reload();
     } catch (e) {
       removeEventListener("beforeunload", alSalir);
@@ -306,6 +317,7 @@ async function iniciar() {
   enlaces();
   $("[data-volver]")?.addEventListener("click", () => {
     // Vuelve a la pagina del formulario y la pide de nuevo, sin reenviar nada.
+    cargando();
     const antes = document.referrer;
     if (antes.startsWith(`${location.origin}/`) && antes !== location.href) location.href = antes;
     else location.replace(location.pathname);

@@ -9,6 +9,7 @@ from core.repositories.sorteo.participante_repository import (
 )
 from core.services.sorteo.donacion_service import DonacionService
 from core.services.sorteo.errores import NoEncontrado
+from core.services.sorteo.evento_service import EventoService
 
 MAXIMO_DESEOS = 3
 validar_url = URLValidator(schemes=["http", "https"])
@@ -43,6 +44,12 @@ class ParticipanteService:
                 "enviados": MensajeRepository.enviados(yo.id),
                 "recibidos": MensajeRepository.recibidos(yo.id),
             })
+            # Antes de abrir su sorpresa, esa caja esta sola frente al arbol.
+            if yo.visto_en:
+                # El que puso esta persona va primero: queda al frente.
+                contexto["escena"]["regalos"] = sorted(
+                    EventoService.regalos(yo.evento),
+                    key=lambda r: r["id"] != yo.amigo_id)
         else:
             contexto.update(DonacionService.resumen(yo.evento))
             contexto["escena"]["regalos"] = contexto["regalos"]

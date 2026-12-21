@@ -5,9 +5,9 @@
 {% block contenido %}
 <main class="hoja" id="panel" data-visto="{% if yo.visto_en %}1{% endif %}" data-url-visto="{% url 'visto' yo.token %}">
   <section id="cerrado"{% if yo.visto_en %} hidden{% endif %}>
-    <h1 class="titulo text-4xl sm:text-5xl">{{ yo.nombre }}, este regalo es para ti</h1>
-    <p class="mt-5 text-lg leading-relaxed">Dentro está el nombre de tu amigo secreto. Ábrelo cuando nadie esté mirando.</p>
-    <button type="button" id="abrir" class="btn btn-principal mt-7">Abrir el regalo</button>
+    <h1 class="titulo text-2xl sm:text-5xl">{{ yo.nombre }}, este regalo es para ti</h1>
+    <p class="mt-2 sm:mt-5 sm:text-lg sm:leading-relaxed">Dentro está el nombre de tu amigo secreto. Ábrelo cuando nadie esté mirando.</p>
+    <button type="button" id="abrir" class="btn btn-principal mt-4 sm:mt-7">Abrir el regalo</button>
   </section>
 
   <div id="abierto"{% if not yo.visto_en %} hidden{% endif %}>
@@ -38,7 +38,6 @@
 
     <section class="bloque" data-entra>
       <h2 class="subtitulo">Déjale mensajes a {{ amigo.nombre }}</h2>
-      <p class="mt-2">Los lee en su página privada del evento. Puedes escribir todos los que quieras y nunca verá quién los manda.</p>
       <form method="post" action="{% url 'mensaje' yo.token %}" id="form-mensaje" data-para="{{ amigo.nombre }}" class="mt-4">
         {% csrf_token %}<input type="hidden" name="texto">
         <button class="btn btn-principal">Escribir mensaje</button>
@@ -58,7 +57,6 @@
 
     <section class="bloque" data-entra>
       <h2 class="subtitulo">Tus 3 ideas de regalo</h2>
-      <p class="mt-2">Solo las ve la persona que te regala.</p>
       <form method="post" action="{% url 'deseos' yo.token %}" class="mt-4 space-y-5">
         {% csrf_token %}
         {% for f in mis_deseos %}

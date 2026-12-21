@@ -5,11 +5,13 @@
 {% block contenido %}
 <main class="portada">
   <section id="panel" class="portada-panel">
-    <h1 class="titulo text-5xl sm:text-6xl acostado:text-3xl!" data-entra>Entra a tu evento</h1>
-    <form action="{% url 'entrar' %}" class="mt-8 max-w-sm" data-entra>
+    <h1 class="titulo text-3xl sm:text-6xl acostado:text-3xl!" data-entra>Entra a tu evento</h1>
+    <form action="{% url 'entrar' %}" class="mt-4 max-w-sm max-sm:mx-auto sm:mt-8" data-entra>
       <label class="etiqueta" for="codigo">Código de 6 letras y números</label>
-      <input id="codigo" name="codigo" value="{{ codigo }}" required maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" class="campo text-center font-titulo text-3xl uppercase tracking-[0.2em]">
-      <button class="btn btn-principal mt-4 w-full">Entrar</button>
+      <div class="flex gap-2 sm:flex-wrap">
+      <input id="codigo" name="codigo" value="{{ codigo }}" required maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" class="campo text-center font-titulo text-2xl uppercase sm:text-3xl tracking-[0.2em]">
+      <button class="btn btn-principal shrink-0 sm:mt-2 sm:w-full">Entrar</button>
+      </div>
     </form>
   </section>
 </main>

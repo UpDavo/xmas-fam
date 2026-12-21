@@ -37,5 +37,16 @@
     <p class="aviso {% if m.tags == 'error' %}bg-baya{% elif m.tags == 'ojo' %}aviso-ojo{% else %}bg-pino{% endif %}">{{ m }}</p>
     {% endfor %}
   </div>
+
+  <div id="cargando" role="status" hidden>
+    <svg viewBox="0 0 80 120" class="h-32 w-20" fill="none" aria-hidden="true">
+      <path d="M40 0v52" stroke="#c99534" stroke-width="2.500"/>
+      <rect x="33" y="50" width="14" height="10" rx="2.500" fill="#c99534"/>
+      <circle cx="40" cy="86" r="28" fill="#b3202e"/>
+      <path d="M13 80c16 9 38 9 54 0M13 93c16 9 38 9 54 0" stroke="#fff" stroke-width="4" opacity=".85"/>
+      <circle cx="30" cy="73" r="5" fill="#fff" opacity=".45"/>
+    </svg>
+    <p class="font-titulo text-2xl text-pino">Cargando</p>
+  </div>
 </body>
 </html>

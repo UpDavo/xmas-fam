@@ -187,14 +187,14 @@ class EventoService:
             "evento": evento,
             "nombres": nombres,
             "escena": {
-                "adornos": nombres, "regalos": EventoService._regalos(evento)},
+                "adornos": nombres, "regalos": EventoService.regalos(evento)},
         }
         if not evento.es_amigo_secreto:
             contexto.update(DonacionService.resumen(evento))
         return contexto
 
     @staticmethod
-    def _regalos(evento: Evento) -> list[dict]:
+    def regalos(evento: Evento) -> list[dict]:
         """Lo que hay bajo el arbol. Es publico: nunca dice quien regala."""
         if not evento.es_amigo_secreto:
             return DonacionService.resumen(evento)["regalos"]
@@ -207,7 +207,7 @@ class EventoService:
     def vista_arbol(codigo: str) -> dict:
         evento = EventoService._por_codigo(codigo)
         nombres = [p.nombre for p in ParticipanteRepository.listar(evento.id)]
-        regalos = EventoService._regalos(evento)
+        regalos = EventoService.regalos(evento)
         return {
             "evento": evento,
             # Medianoche en la zona del proyecto, no en la de quien mira.
@@ -233,7 +233,7 @@ class EventoService:
     @staticmethod
     def regalos_publicos(codigo: str) -> dict:
         evento = EventoService._por_codigo(codigo)
-        regalos = EventoService._regalos(evento)
+        regalos = EventoService.regalos(evento)
         return {
             "regalos": regalos,
             "resumen": EventoService._resumen_arbol(
@@ -304,7 +304,7 @@ class EventoService:
             "simulado": not settings.ENVIOS_REALES,
             "escena": {
                 "adornos": [p.nombre for p in participantes],
-                "regalos": EventoService._regalos(evento)},
+                "regalos": EventoService.regalos(evento)},
         }
         if not evento.es_amigo_secreto:
             contexto.update(DonacionService.resumen(evento))

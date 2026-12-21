@@ -280,6 +280,24 @@ class FlujoTests(TestCase):
         self.assertEqual(
             self.client.get(f"{url}regalos/").json()["regalos"], [])
 
+    def test_regalos_en_la_pagina_de_amigo_secreto(self):
+        self.crear()
+        personas = list(Participante.objects.select_related("amigo"))
+        for p in personas:
+            self.client.post(f"/p/{p.token}/regalo/", {"listo": "1"})
+        yo = personas[0]
+        url = f"/p/{yo.token}/"
+
+        def regalos():
+            return self.client.get(url).context["escena"]["regalos"]
+
+        self.assertEqual(regalos(), [])
+        self.client.post(f"{url}visto/")
+        self.assertEqual(len(regalos()), len(personas))
+        self.assertEqual(regalos()[0]["titulo"], f"Para {yo.amigo.nombre}")
+        self.client.post(f"{url}regalo/", {"listo": "0"})
+        self.assertNotIn(yo.amigo_id, [r["id"] for r in regalos()])
+
     def test_arbol_de_donaciones(self):
         evento = self.donaciones(3)
         ana = Participante.objects.get(nombre="Ana")

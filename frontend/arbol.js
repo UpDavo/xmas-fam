@@ -592,6 +592,12 @@ export class Arbol {
     return tl;
   }
 
+  // La hoja crece al abrir la sorpresa: el arbol la acompana sin saltar.
+  acompanar(desde, hasta, duration) {
+    this.corte = desde;
+    gsap.to(this, { corte: hasta, duration, ease: "power2.inOut", onUpdate: () => this.ajustar(), onComplete: () => { this.corte = null; } });
+  }
+
   // Centra el arbol en el espacio que deja libre el panel.
   ajustar() {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
@@ -606,11 +612,10 @@ export class Arbol {
     const izquierda = ancho && this.panel ? this.panel.getBoundingClientRect().right * (vista && h > 480 ? 0.55 : 1) : 0;
     const libreW = w - izquierda;
     const arriba = ancho ? 0 : 52;
-    const portada = this.panel?.classList.contains("portada-panel");
-    const libreH = ancho ? h : vista
-      ? Math.max(this.panel.getBoundingClientRect().top - arriba, 220)
-      : innerHeight * (portada ? 0.46 : 0.38) - arriba;
-    const porPixel = Math.max(8.3 / libreW, (ancho ? 8.2 : vista ? 7.8 : 7.1) / libreH);
+    const simple = vista || this.panel?.matches(".portada-panel, :has(#cerrado:not([hidden]))");
+    const corte = this.corte ?? (simple ? this.panel.getBoundingClientRect().top + scrollY : innerHeight * 0.38);
+    const libreH = ancho ? h : Math.max(corte - arriba, 220);
+    const porPixel = Math.max((ancho ? 8.3 : 7.3) / libreW, (ancho ? 8.2 : simple ? 7.4 : 7.1) / libreH);
     const distancia = (porPixel * h) / (2 * Math.tan((this.camara.fov * Math.PI) / 360)) / this.zoom;
     this.distancia = distancia;
     this.camara.aspect = w / h;
@@ -622,7 +627,7 @@ export class Arbol {
   #eventos() {
     const medidas = new ResizeObserver(() => this.ajustar());
     medidas.observe(this.canvas);
-    if (this.panel?.classList.contains("vista-panel")) medidas.observe(this.panel);
+    if (this.panel?.matches(".vista-panel, .portada-panel, :has(#cerrado)")) medidas.observe(this.panel);
     let previo = null;
     const rayo = new Raycaster(), punto = new Vector2();
     // El lienzo queda detras: se escucha en la ventana y se ignora el contenido.

@@ -1,3 +1,4 @@
+import { cargando, listo } from "./carga.js";
 import { confirmar } from "./modal.js";
 import gsap from "gsap";
 import { borrarBorrador, guardarBorrador, leerBorrador } from "./borrador.js";
@@ -312,6 +313,7 @@ export function iniciarAsistente(arbol) {
 
   async function crear() {
     enviando = true;
+    cargando("Creando tu evento");
     siguiente.disabled = true;
     siguiente.textContent = "Creando evento";
     const lista = llenas(), v = (n) => form.elements[n].value.trim();
@@ -343,6 +345,7 @@ export function iniciarAsistente(arbol) {
         : "No se pudo crear el evento. Revisa tu conexión e intenta otra vez.");
     }
     enviando = false;
+    listo();
     siguiente.disabled = false;
     siguiente.textContent = "Crear evento";
   }

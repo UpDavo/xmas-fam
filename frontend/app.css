@@ -49,7 +49,7 @@
 
 @layer components {
   /* En movil el arbol ocupa la parte alta y el contenido sube por encima. */
-  .portada { @apply pointer-events-none relative z-10 flex min-h-dvh items-end px-5 pb-10 pt-[46svh] sm:px-10; }
+  .portada { @apply pointer-events-none relative z-10 flex min-h-dvh items-end px-5 pb-6 pt-[46svh] sm:px-10 sm:pb-10; }
   .portada-panel { @apply pointer-events-auto w-full; }
   /* El arbol queda quieto y solo se desplaza la tarjeta. */
   /* Es contenedor: los formularios se acomodan al ancho de la tarjeta (@lg:). */
@@ -64,8 +64,20 @@
   }
 
   /* Arbol a pantalla completa con los datos en la esquina. */
-  .vista { @apply pointer-events-none relative z-10 flex min-h-dvh items-end px-5 pb-8 sm:px-10; }
+  .vista { @apply pointer-events-none relative z-10 flex min-h-dvh items-end px-5 pb-6 sm:px-10 sm:pb-8; }
   .vista-panel { @apply pointer-events-auto w-full; }
+
+  .acciones { @apply mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:mt-6 sm:justify-start; }
+  /* Vistas simples en el telefono: manda el arbol, lo demas va corto y abajo. */
+  @media (width < 40rem) {
+    .portada-panel, .vista-panel, #cerrado { @apply text-center text-base; }
+    :is(.portada-panel, .vista-panel, #cerrado) .btn { @apply min-h-11 px-5 py-2 text-base; }
+    .vista-panel .btn-simple { @apply border-0 px-1 underline decoration-pino/35 underline-offset-4 hover:bg-transparent hover:text-pino; }
+  }
+  /* Antes de abrir la sorpresa, la hoja mide solo lo que dice. */
+  @media (width < 64rem) and (height > 30rem) {
+    .hoja:has(#cerrado:not([hidden])) { @apply pt-6; top: auto; max-height: 62svh; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+  }
 
   .titulo { @apply font-titulo leading-[1.05] text-pino text-balance; }
   .subtitulo { @apply font-titulo text-2xl leading-tight text-pino; }
@@ -106,6 +118,14 @@
   .aviso { @apply max-w-lg rounded-full px-6 py-3 text-center font-semibold text-white shadow-lg shadow-pino/20; }
 
   .aviso-ojo { @apply bg-[#f6e3b4] text-tinta; }
+  /* Entre paginas. Bloquea al instante, pero solo se ve si la carga tarda. */
+  #cargando { @apply fixed inset-0 flex cursor-progress flex-col items-center justify-center gap-5; z-index: 2000; touch-action: none;
+    background: rgb(213 225 223 / 0.94); animation: aparecer 0.25s ease-out 0.15s backwards; }
+  #cargando svg { transform-origin: 50% 0; animation: colgar 1.5s ease-in-out infinite alternate; }
+  @keyframes aparecer { from { opacity: 0; } }
+  @keyframes colgar { from { transform: rotate(14deg); } to { transform: rotate(-14deg); } }
+  @media (prefers-reduced-motion: reduce) { #cargando svg { animation: none; } }
+
   /* SweetAlert2 con la ropa de la pagina. */
   .modal { @apply block w-[min(32rem,calc(100vw-2.5rem))] rounded-3xl bg-nieve p-7 text-left font-sans text-[1.0625rem] text-tinta shadow-xl; }
   .modal-titulo { @apply m-0 max-w-none break-words p-0 text-left font-titulo text-2xl font-normal leading-tight text-pino; }
@@ -130,9 +150,9 @@
   .tarjeta-evento { @apply relative rounded-3xl px-5 py-4 transition-colors has-[h3_a:focus-visible]:outline-2 has-[h3_a:focus-visible]:outline-pino; }
   .tarjeta-evento.de-amigo { @apply bg-baya/8 hover:bg-baya/15; }
   .tarjeta-evento.de-donacion { @apply bg-escarcha/70 hover:bg-escarcha; }
-  .cifra { @apply flex w-16 flex-col items-center overflow-hidden rounded-2xl bg-nieve pb-2 pt-2.5 sm:w-20; }
-  .cifra dd { @apply font-titulo text-3xl leading-none text-pino tabular-nums sm:text-4xl; }
-  .cifra dt { @apply mt-1 text-[0.95rem] leading-tight text-tenue; }
+  .cifra { @apply flex items-baseline gap-1 sm:w-20 sm:flex-col sm:items-center sm:gap-0 sm:overflow-hidden sm:rounded-2xl sm:bg-nieve sm:pb-2 sm:pt-2.5; }
+  .cifra dd { @apply font-titulo text-xl leading-none text-pino tabular-nums sm:text-4xl; }
+  .cifra dt { @apply sm:mt-1 text-[0.95rem] leading-tight text-tenue; }
   .nota { @apply rounded-2xl bg-laton/20 px-5 py-3; }
 
   .paso { @apply relative flex flex-col items-center text-[0.95rem] leading-tight; }

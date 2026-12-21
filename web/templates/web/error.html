@@ -3,11 +3,11 @@
 {% block nav %}{% endblock %}
 {% block contenido %}
 <main class="portada"><section id="panel" class="portada-panel" data-error="{% block codigo %}{% endblock %}">
-  <h1 class="titulo text-5xl sm:text-6xl acostado:text-3xl!" data-entra>{% block titular %}{% endblock %}</h1>
-  <p class="mt-5 max-w-md text-lg leading-relaxed" data-entra>{% block explicacion %}{% endblock %}</p>
-  <div class="mt-8 flex flex-wrap gap-3" data-entra>{% block acciones %}
+  <h1 class="titulo text-3xl sm:text-6xl acostado:text-3xl!" data-entra>{% block titular %}{% endblock %}</h1>
+  <p class="mt-2 max-w-md max-sm:mx-auto sm:mt-5 sm:text-lg sm:leading-relaxed" data-entra>{% block explicacion %}{% endblock %}</p>
+  <div class="acciones" data-entra>{% block acciones %}
     <a class="btn btn-principal" href="{% url 'inicio' %}">Ir al inicio</a>{% endblock %}
   </div>
-  <p class="mt-8 text-tenue" data-entra>Error {% block numero %}{% endblock %}</p>
+  <p class="mt-3 text-[0.95rem] text-tenue sm:mt-8" data-entra>Error {% block numero %}{% endblock %}</p>
 </section></main>
 {% endblock %}
