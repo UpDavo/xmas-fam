@@ -142,6 +142,8 @@ class EnvioService:
         evento = envio.participante.evento
         if envio.tipo == Envio.Tipo.AVISO:
             return f"Mensaje de {evento.nombre}"
+        if envio.tipo == Envio.Tipo.CREADO:
+            return f"Creaste {evento.nombre}"
         if envio.tipo == Envio.Tipo.ENLACE:
             return f"Tu enlace para {evento.nombre}"
         if evento.es_amigo_secreto:
@@ -151,7 +153,9 @@ class EnvioService:
     @staticmethod
     def texto_plano(envio: Envio) -> str:
         return render_to_string(
-            "correo/mensaje.txt", EnvioService._contexto(envio)).strip()
+            "correo/creado.txt" if envio.tipo == Envio.Tipo.CREADO
+            else "correo/mensaje.txt",
+            EnvioService._contexto(envio)).strip()
 
     @staticmethod
     def _mandar_correo(envio: Envio) -> None:

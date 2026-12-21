@@ -48,6 +48,7 @@ def crear(request):
         return JsonResponse({"error": "Solicitud no válida"}, status=400)
     except ValueError as e:
         return JsonResponse({"error": str(e)}, status=400)
+    EventoService.avisar_creacion(evento)
     return JsonResponse(
         {"url": reverse("organizador", args=[evento.token_organizador])},
         status=201)

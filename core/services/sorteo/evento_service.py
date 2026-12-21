@@ -1,3 +1,4 @@
+import logging
 import secrets
 from datetime import date, datetime, time, timedelta
 
@@ -23,6 +24,8 @@ ALFABETO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 MINIMO_AMIGOS = 3
 MAXIMO_PARTICIPANTES = 60
 MAXIMO_DONACIONES = 500
+
+logger = logging.getLogger(__name__)
 
 
 def _texto(datos: dict, campo: str, maximo: int, falta: str = "") -> str:
@@ -84,7 +87,21 @@ class EventoService:
                 ParticipanteRepository.asignar_amigos(
                     [(creados[i], creados[r]) for i, r in enumerate(reparto)])
             EnvioService.encolar(creados, Envio.Tipo.INVITACION)
+            EnvioService.encolar(creados[:1], Envio.Tipo.CREADO)
         return evento
+
+    @staticmethod
+    def avisar_creacion(evento: Evento) -> None:
+        """
+        Manda a quien organiza el enlace de su panel.
+
+        Un solo intento y sin esperar turno: si no sale ahora, lo termina el
+        panel al abrirse. El evento ya existe, asi que nada de esto lo frena.
+        """
+        try:
+            EnvioService.procesar_siguiente(evento.id, Envio.Tipo.CREADO)
+        except Exception:
+            logger.exception("Sin aviso de creacion del evento %s", evento.id)
 
     @staticmethod
     def _codigo_libre() -> str:
@@ -282,6 +299,7 @@ class EventoService:
             "invitaciones": EnvioRepository.resumen(
                 evento.id, Envio.Tipo.INVITACION),
             "avisos": EnvioRepository.resumen(evento.id, Envio.Tipo.AVISO),
+            "creado": EnvioRepository.resumen(evento.id, Envio.Tipo.CREADO),
             "mensajes": list(mensajes.values())[::-1],
             "simulado": not settings.ENVIOS_REALES,
             "escena": {
@@ -304,7 +322,8 @@ class EventoService:
 
     @staticmethod
     def _tipo_envio(tipo: str) -> str:
-        if tipo not in (Envio.Tipo.INVITACION, Envio.Tipo.AVISO):
+        if tipo not in (
+                Envio.Tipo.INVITACION, Envio.Tipo.AVISO, Envio.Tipo.CREADO):
             raise ValueError("Tipo de envío no válido")
         return tipo
 
@@ -345,11 +364,14 @@ class EventoService:
         comparten = [
             p.nombre for p in ParticipanteRepository.por_whatsapp(
                 evento.id, persona["whatsapp"]) if p.id != participante.id]
+        cambio = participante.whatsapp != persona["whatsapp"]
         with transaction.atomic():
             ParticipanteRepository.actualizar_whatsapp(
                 participante, persona["whatsapp"])
             EnvioRepository.descartar_no_enviados(participante.id)
             EnvioService.encolar([participante], Envio.Tipo.INVITACION)
+            if participante.es_organizador and cambio:
+                EnvioService.encolar([participante], Envio.Tipo.CREADO)
         return participante.nombre, comparten
 
     @staticmethod

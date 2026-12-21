@@ -16,6 +16,8 @@ from core.services.sorteo.evento_service import EventoService
 from core.services.sorteo.sorteo_service import SorteoService
 from core.services.whatsapp_service import WhatsAppLimite
 
+ENVIAR = "core.services.sorteo.envio_service.WhatsAppService.send_message"
+
 
 def datos_evento(**cambios) -> dict:
     return {
@@ -100,7 +102,8 @@ class FlujoTests(TestCase):
         personas = Participante.objects.all()
         self.assertEqual(
             {p.amigo_id for p in personas}, {p.id for p in personas})
-        self.assertEqual(Envio.objects.count(), 4)
+        self.assertEqual(Envio.objects.filter(
+            tipo="invitacion").count(), 4)
 
     def test_errores_de_creacion(self):
         sin_numero = [
@@ -198,7 +201,8 @@ class FlujoTests(TestCase):
             self.assertEqual(espera["estado"], "espera")
             self.assertLessEqual(espera["segundos"], 6)
         EventoService.reintentar(evento.token_organizador, "invitacion")
-        self.assertEqual(Envio.objects.filter(estado="pendiente").count(), 3)
+        self.assertEqual(Envio.objects.filter(
+            tipo="invitacion", estado="pendiente").count(), 3)
 
     def test_corregir_contacto(self):
         evento = self.crear()
@@ -292,6 +296,7 @@ class FlujoTests(TestCase):
             for n in ("Anthony", "Daniela", "Lorena")])
         # Cada persona recibe su propia invitacion aunque compartan telefono.
         self.assertEqual(Envio.objects.filter(
+            tipo="invitacion",
             participante__whatsapp="+593991234567").count(), 3)
 
     def test_donantes_con_el_mismo_numero(self):
@@ -491,3 +496,38 @@ class FlujoTests(TestCase):
             Envio.objects.exclude(participante__evento=otro).exists())
         for ruta in (panel, f"/p/{yo.token}/", f"/e/{evento.codigo}/"):
             self.assertEqual(self.client.get(ruta).status_code, 404)
+
+    def test_aviso_al_crear(self):
+        with override_settings(ENVIOS_REALES=True), \
+                patch(ENVIAR) as enviar:
+            url = self.client.post(
+                "/crear/", json.dumps(datos_evento()),
+                "application/json").json()["url"]
+        # Solo a quien organiza; las invitaciones esperan su boton.
+        enviar.assert_called_once()
+        numero, texto = enviar.call_args.args
+        self.assertEqual(numero, "+593990000000")
+        self.assertIn("Creaste *Navidad*", texto)
+        self.assertIn(url, texto)
+        self.assertNotIn("/p/", texto)
+        r = self.client.get(url)
+        self.assertContains(r, "Te enviamos el enlace de este panel")
+        self.assertEqual(r.context["invitaciones"]["pendientes"], 4)
+
+        # Si WhatsApp falla, el evento se crea igual y el panel lo dice.
+        for falla, texto in (
+                (ValueError("no"), "No pudimos enviarte"),
+                (WhatsAppLimite(), "Enviándote el enlace")):
+            with patch(ENVIAR, side_effect=falla):
+                r = self.client.post(
+                    "/crear/", json.dumps(datos_evento()), "application/json")
+            self.assertEqual(r.status_code, 201)
+            self.assertContains(self.client.get(r.json()["url"]), texto)
+
+        # Al corregir el numero, el enlace del panel va al nuevo.
+        evento = Evento.objects.get(token_organizador=r.json()["url"][3:-1])
+        yo = evento.participantes.get(es_organizador=True)
+        self.client.post(f"{r.json()['url']}contacto/{yo.id}/", {
+            "pais": "593", "whatsapp": "0998887766"})
+        self.assertEqual(Envio.objects.filter(
+            participante=yo, tipo="creado", estado="pendiente").count(), 1)

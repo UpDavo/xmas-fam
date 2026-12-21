@@ -10,6 +10,7 @@ class Envio(models.Model):
         INVITACION = "invitacion", "Invitación"
         ENLACE = "enlace", "Enlace personal"
         AVISO = "aviso", "Mensaje a todos"
+        CREADO = "creado", "Evento creado"
 
     class Canal(models.TextChoices):
         CORREO = "correo", "Correo"

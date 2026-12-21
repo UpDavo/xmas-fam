@@ -129,6 +129,20 @@ function organizador() {
   const esperar = (s) => new Promise((r) => setTimeout(r, s * 1000));
   const alSalir = (e) => e.preventDefault();
 
+  // El aviso con el enlace del panel sale solo si no alcanzo al crear.
+  const creado = $("#aviso-creado");
+  (async () => {
+    if (!Number(creado?.dataset.pendientes)) return;
+    for (let i = 0; i < 20; i++) {
+      const r = await publicar(creado.dataset.url, { tipo: "creado" });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (d.estado === "error") { creado.textContent = "No pudimos enviarte el enlace de este panel por WhatsApp. Guárdalo o revisa tu número en la lista de participantes."; return; }
+      if (d.estado === "listo") { creado.textContent = "Te enviamos el enlace de este panel por WhatsApp."; return; }
+      if (d.estado !== "enviado") await esperar(d.segundos || 10);
+    }
+  })().catch(() => {});
+
   // Envia todo lo pendiente de una seccion. `antes` deja listo lo que va a salir.
   async function despachar(seccion, antes) {
     const { envio: tipo, url } = seccion.dataset;
@@ -189,13 +203,22 @@ function organizador() {
       if (await confirmar(preguntar(s, Number(errores) + Number(pendientes)))) despachar(s, () => pedir(urlReintentar, { tipo }));
     });
   }
+  // Cerrar no borra lo escrito: al volver a abrir sigue ahi.
+  const dialogo = $("#dialogo-aviso"), campo = $("#texto", dialogo);
+  $$("[data-abrir]").forEach((b) => b.addEventListener("click", () => {
+    const d = document.getElementById(b.dataset.abrir);
+    d.showModal();
+    d.querySelector("input:not([type=hidden]), textarea").focus();
+  }));
+  $$("[data-cerrar]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
+  campo.addEventListener("input", () => campo.setCustomValidity(campo.value && !campo.value.trim() ? "Escribe un mensaje" : ""));
   $("#form-aviso").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const f = e.currentTarget, texto = f.elements.texto.value.trim();
-    if (!texto) return avisar("Escribe un mensaje", true);
+    const f = e.currentTarget, texto = campo.value.trim();
     const seguro = await confirmar({ titulo: "¿Enviar este mensaje a todos?", texto, boton: "Sí, enviar a todos",
       detalle: `Le llegará por WhatsApp a ${personas(Number(f.dataset.personas))}. No se puede deshacer.` });
     if (!seguro) return;
+    dialogo.close();
     despachar(f.closest("[data-envio]"), async () => {
       const n = await pedir(f.action, { texto });
       f.reset();
