@@ -131,8 +131,9 @@ class EnvioService:
                 f"{settings.BASE_URL}/o/{evento.token_organizador}/"
                 if participante.es_organizador else ""),
             "boton": (
-                "Descubre a tu amigo secreto" if evento.es_amigo_secreto
-                else "Elige qué donar"),
+                "Elige qué donar" if not evento.es_amigo_secreto
+                else "Descubre a tu amigo secreto" if participante.amigo_id
+                else "Mira el evento y deja tus ideas de regalo"),
         }
 
     @staticmethod

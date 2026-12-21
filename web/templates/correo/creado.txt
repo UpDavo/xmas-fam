@@ -6,7 +6,7 @@ Creaste *{{ evento.nombre }}* en Mi Arbolito.
 *Lugar:* {{ evento.lugar }}
 *Código:* {{ evento.codigo }}
 
-Entra a tu panel para enviar las invitaciones, escribirles a todos y ver cómo va:
+{% if evento.es_amigo_secreto %}Entra a tu panel para agregar personas. Cuando estén todas, genera los emparejamientos y se envían las invitaciones:{% else %}Entra a tu panel para enviar las invitaciones, escribirles a todos y ver cómo va:{% endif %}
 {{ enlace_organizador }}
 
 Guarda este mensaje y no lo reenvíes: con ese enlace se maneja todo el evento.{% endautoescape %}

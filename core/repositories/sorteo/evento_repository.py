@@ -20,6 +20,11 @@ class EventoRepository:
         return Evento.objects.filter(token_organizador=token).first()
 
     @staticmethod
+    def bloquear(evento_id: int) -> None:
+        """Hasta que acabe la transaccion nadie mas cambia la lista."""
+        Evento.objects.select_for_update().get(id=evento_id)
+
+    @staticmethod
     def eliminar(evento: Evento) -> None:
         """Se lleva participantes, mensajes, deseos, donaciones y envios."""
         evento.delete()

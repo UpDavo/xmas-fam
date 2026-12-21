@@ -33,8 +33,8 @@ def detalle(request, token):
     contexto["otros"] = recuerdo.mis_eventos(
         request, excepto_evento=contexto["evento"].id)
     plantilla = (
-        "web/amigo.html" if contexto["evento"].es_amigo_secreto
-        else "web/donar.html")
+        "web/donar.html" if not contexto["evento"].es_amigo_secreto
+        else "web/amigo.html" if contexto["amigo"] else "web/espera.html")
     return render(request, plantilla, contexto)
 
 

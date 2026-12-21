@@ -37,7 +37,9 @@ class ParticipanteService:
             mis_deseos = {d.posicion: d for d in DeseoRepository.listar(yo.id)}
             contexto.update({
                 "amigo": yo.amigo,
-                "deseos_amigo": DeseoRepository.listar(yo.amigo_id),
+                "deseos_amigo": (
+                    DeseoRepository.listar(yo.amigo_id) if yo.amigo_id
+                    else []),
                 "mis_deseos": [
                     {"posicion": i, "deseo": mis_deseos.get(i)}
                     for i in range(1, MAXIMO_DESEOS + 1)],
@@ -57,7 +59,10 @@ class ParticipanteService:
 
     @staticmethod
     def marcar_visto(token: str) -> None:
-        ParticipanteRepository.marcar_visto(token)
+        yo = ParticipanteRepository.por_token(token)
+        # Antes del sorteo no hay nada que abrir.
+        if yo and (yo.amigo_id or not yo.evento.es_amigo_secreto):
+            ParticipanteRepository.marcar_visto(token)
 
     @staticmethod
     def marcar_regalo(token: str, listo: bool) -> str:

@@ -13,7 +13,8 @@
   </div>
 
   {% if evento.es_amigo_secreto %}
-  {% if not volver %}<p class="nota mt-6 font-semibold" data-entra>Para ver tu amigo secreto, revisa el mensaje de WhatsApp que te llegó.</p>{% endif %}
+  {% if not sorteado %}<p class="nota mt-6 font-semibold" data-entra>El sorteo todavía no se hace. Cuando esté listo, cada persona recibe un WhatsApp con su enlace.</p>
+  {% elif not volver %}<p class="nota mt-6 font-semibold" data-entra>Para ver tu amigo secreto, revisa el mensaje de WhatsApp que te llegó.</p>{% endif %}
   <section class="bloque" data-entra>
     <h2 class="subtitulo">{{ nombres|length }} personas en el árbol</h2>
     <ul class="mt-4 flex flex-wrap gap-2">{% for n in nombres %}<li class="ficha">{{ n }}</li>{% endfor %}</ul>

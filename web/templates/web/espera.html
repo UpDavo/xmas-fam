@@ -1,0 +1,12 @@
+{% extends "web/base.html" %}
+{% block titulo %}{{ evento.nombre }}{% endblock %}
+{% block pagina %}espera{% endblock %}
+{% block nav %}{% if hay_eventos %}<a class="enlace" href="{% url 'mis_eventos' %}">Mis eventos</a>{% endif %}<a class="enlace" href="{% url 'evento' evento.codigo %}">Ver el evento</a>{% endblock %}
+{% block contenido %}
+<main class="hoja" id="panel">
+  <h1 class="titulo text-3xl sm:text-5xl" data-entra>{{ yo.nombre }}, el sorteo todavía no se hace</h1>
+  <p class="mt-3" data-entra>Cuando esté listo te llegará un WhatsApp para descubrir a tu amigo secreto. Mientras tanto, deja tus ideas de regalo.</p>
+  <div class="mt-7" data-entra>{% include "web/_datos_evento.html" %}</div>
+  {% include "web/_ideas.html" %}
+</main>
+{% endblock %}

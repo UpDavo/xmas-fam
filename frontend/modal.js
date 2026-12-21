@@ -79,7 +79,7 @@ export async function formulario({ plantilla, titulo, boton, preparar }) {
   const form = plantilla.content.firstElementChild.cloneNode(true);
   await Swal.fire({
     titleText: titulo, html: form, confirmButtonText: boton, focusConfirm: false,
-    didOpen: () => { preparar(form); form.querySelector("input:not([type=hidden])").focus(); },
+    didOpen: () => { preparar(form); form.querySelector("label:not([hidden]) > input, input:not([type=hidden], [type=checkbox])")?.focus(); },
     // El envio cambia de pagina: el modal se queda hasta entonces.
     preConfirm: () => { form.requestSubmit(); return false; },
   });

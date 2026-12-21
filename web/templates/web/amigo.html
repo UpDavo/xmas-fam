@@ -55,20 +55,7 @@
       {% else %}<p class="mt-2 text-tenue">Quien te va a regalar todavía no escribe. Sus mensajes aparecerán aquí.</p>{% endif %}
     </section>
 
-    <section class="bloque" data-entra>
-      <h2 class="subtitulo">Tus 3 ideas de regalo</h2>
-      <form method="post" action="{% url 'deseos' yo.token %}" class="mt-4 space-y-5">
-        {% csrf_token %}
-        {% for f in mis_deseos %}
-        <fieldset class="grid gap-2 @lg:grid-cols-2">
-          <legend class="etiqueta">Idea {{ f.posicion }}</legend>
-          <input name="texto" value="{{ f.deseo.texto|default_if_none:'' }}" maxlength="120" class="campo" placeholder="Qué te gustaría" aria-label="Regalo {{ f.posicion }}">
-          <input name="enlace" value="{{ f.deseo.enlace|default_if_none:'' }}" maxlength="500" inputmode="url" class="campo" placeholder="Enlace, si tienes" aria-label="Enlace del regalo {{ f.posicion }}">
-        </fieldset>
-        {% endfor %}
-        <button class="btn btn-borde">Guardar mis ideas</button>
-      </form>
-    </section>
+    {% include "web/_ideas.html" %}
     {% if otros.proximos %}<section class="bloque" data-entra>
       <h2 class="subtitulo mb-5">Tus otros eventos</h2>
       {% include "web/_dias.html" with dias=otros.proximos %}

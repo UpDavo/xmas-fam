@@ -42,7 +42,11 @@ class EventoService:
     # ------------------------------------------------------------ crear
     @staticmethod
     def crear(datos: dict) -> Evento:
-        """La primera persona de la lista es quien organiza."""
+        """
+        La primera persona de la lista es quien organiza.
+
+        El amigo secreto nace sin sorteo: se puede sumar gente hasta sortear.
+        """
         if not isinstance(datos, dict):
             raise ValueError("Los datos del evento no son válidos")
         tipo = datos.get("tipo")
@@ -67,11 +71,11 @@ class EventoService:
         }
 
         exclusiones: set[tuple[int, int]] = set()
-        reparto: list[int] = []
         if es_amigo:
             exclusiones = EventoService._validar_exclusiones(
                 datos.get("exclusiones"), len(personas))
-            reparto = SorteoService.emparejar(len(personas), exclusiones)
+            # Avisa ahora si las exclusiones no dejan sortear.
+            SorteoService.emparejar(len(personas), exclusiones)
 
         with transaction.atomic():
             evento = EventoRepository.crear(
@@ -84,9 +88,8 @@ class EventoService:
             if es_amigo:
                 ParticipanteRepository.crear_exclusiones(
                     [(creados[a], creados[b]) for a, b in sorted(exclusiones)])
-                ParticipanteRepository.asignar_amigos(
-                    [(creados[i], creados[r]) for i, r in enumerate(reparto)])
-            EnvioService.encolar(creados, Envio.Tipo.INVITACION)
+            else:
+                EnvioService.encolar(creados, Envio.Tipo.INVITACION)
             EnvioService.encolar(creados[:1], Envio.Tipo.CREADO)
         return evento
 
@@ -185,6 +188,7 @@ class EventoService:
         nombres = [p.nombre for p in ParticipanteRepository.listar(evento.id)]
         contexto = {
             "evento": evento,
+            "sorteado": ParticipanteRepository.hay_sorteo(evento.id),
             "nombres": nombres,
             "escena": {
                 "adornos": nombres, "regalos": EventoService.regalos(evento)},
@@ -287,13 +291,21 @@ class EventoService:
                     "total": 0, "enviados": 0})
                 grupo["total"] += 1
                 grupo["enviados"] += envio.estado == Envio.Estado.ENVIADO
+        nombres = {p.id: p.nombre for p in participantes}
+        excluidos: dict[int, list[int]] = {}
+        for da, recibe in ParticipanteRepository.exclusiones(evento.id):
+            excluidos.setdefault(da, []).append(recibe)
         filas = [
-            {"persona": p, "envios": list(invitaciones.get(p.id, {}).values())}
+            {"persona": p, "envios": list(invitaciones.get(p.id, {}).values()),
+             "excluidos": excluidos.get(p.id, []),
+             "no_le_toca": [nombres[i] for i in excluidos.get(p.id, [])]}
             for p in participantes
         ]
         contexto = {
             "evento": evento,
             "filas": filas,
+            "sorteado": any(p.amigo_id for p in participantes),
+            "faltan": max(0, MINIMO_AMIGOS - len(participantes)),
             "organizador": next(
                 (p for p in participantes if p.es_organizador), None),
             "invitaciones": EnvioRepository.resumen(
@@ -309,6 +321,96 @@ class EventoService:
         if not evento.es_amigo_secreto:
             contexto.update(DonacionService.resumen(evento))
         return contexto
+
+    @staticmethod
+    def _antes_del_sorteo(evento: Evento) -> None:
+        """Se llama dentro de una transaccion: aparta la lista."""
+        EventoRepository.bloquear(evento.id)
+        if ParticipanteRepository.hay_sorteo(evento.id):
+            raise ValueError(
+                "Los emparejamientos ya se generaron. La lista no se puede "
+                "cambiar.")
+
+    @staticmethod
+    def _solo_amigo_secreto(evento: Evento) -> None:
+        if not evento.es_amigo_secreto:
+            raise ValueError("Este evento no tiene sorteo")
+
+    @staticmethod
+    @transaction.atomic
+    def agregar_persona(token: str, datos: dict) -> tuple[str, list[str]]:
+        """Devuelve el nombre y con quienes comparte ese numero."""
+        evento = EventoService._por_token(token)
+        EventoService._antes_del_sorteo(evento)
+        persona = EventoService.validar_persona(datos)
+        comparten = [
+            p.nombre for p in ParticipanteRepository.por_whatsapp(
+                evento.id, persona["whatsapp"])]
+        if persona["nombre"].casefold() in (n.casefold() for n in comparten):
+            raise ValueError(f"{persona['nombre']} ya está en la lista")
+        if ParticipanteRepository.contar(evento.id) >= MAXIMO_PARTICIPANTES:
+            raise ValueError(
+                f"El máximo es {MAXIMO_PARTICIPANTES} personas por evento")
+        nueva = ParticipanteRepository.crear(evento, persona)
+        if not evento.es_amigo_secreto:
+            EnvioService.encolar([nueva], Envio.Tipo.INVITACION)
+        return nueva.nombre, comparten
+
+    @staticmethod
+    def _persona(evento: Evento, participante_id: int) -> Participante:
+        persona = ParticipanteRepository.por_id(evento.id, participante_id)
+        if not persona:
+            raise NoEncontrado()
+        return persona
+
+    @staticmethod
+    @transaction.atomic
+    def quitar_persona(token: str, participante_id: int) -> str:
+        evento = EventoService._por_token(token)
+        EventoService._solo_amigo_secreto(evento)
+        EventoService._antes_del_sorteo(evento)
+        persona = EventoService._persona(evento, participante_id)
+        if persona.es_organizador:
+            raise ValueError("Quien organiza no se puede quitar")
+        ParticipanteRepository.eliminar(persona)
+        return persona.nombre
+
+    @staticmethod
+    @transaction.atomic
+    def guardar_exclusiones(
+        token: str, participante_id: int, excluidos: list[str]
+    ) -> str:
+        evento = EventoService._por_token(token)
+        EventoService._solo_amigo_secreto(evento)
+        EventoService._antes_del_sorteo(evento)
+        persona = EventoService._persona(evento, participante_id)
+        otros = {
+            str(p.id): p for p in ParticipanteRepository.listar(evento.id)
+            if p.id != persona.id}
+        if not set(excluidos) <= set(otros):
+            raise ValueError("Las exclusiones no son válidas")
+        ParticipanteRepository.quitar_exclusiones(persona.id)
+        ParticipanteRepository.crear_exclusiones(
+            [(persona, otros[i]) for i in sorted(set(excluidos))])
+        return persona.nombre
+
+    @staticmethod
+    @transaction.atomic
+    def sortear(token: str) -> int:
+        """Empareja a todos y deja listas las invitaciones. Una sola vez."""
+        evento = EventoService._por_token(token)
+        EventoService._solo_amigo_secreto(evento)
+        EventoService._antes_del_sorteo(evento)
+        personas = ParticipanteRepository.listar(evento.id)
+        if len(personas) < MINIMO_AMIGOS:
+            raise ValueError(f"Necesitas al menos {MINIMO_AMIGOS} personas")
+        lugar = {p.id: i for i, p in enumerate(personas)}
+        reparto = SorteoService.emparejar(len(personas), {
+            (lugar[a], lugar[b])
+            for a, b in ParticipanteRepository.exclusiones(evento.id)})
+        ParticipanteRepository.asignar_amigos(
+            [(personas[i], personas[r]) for i, r in enumerate(reparto)])
+        return EnvioService.encolar(personas, Envio.Tipo.INVITACION)
 
     @staticmethod
     def parejas(token: str) -> list[dict]:
@@ -359,14 +461,12 @@ class EventoService:
         token: str, participante_id: int, datos: dict
     ) -> tuple[str, list[str]]:
         """
-        Guarda el numero y deja la invitacion lista para salir.
+        Guarda el numero y, si ya toca, deja la invitacion lista para salir.
 
         Devuelve el nombre y con quienes comparte ese numero.
         """
         evento = EventoService._por_token(token)
-        participante = ParticipanteRepository.por_id(evento.id, participante_id)
-        if not participante:
-            raise NoEncontrado()
+        participante = EventoService._persona(evento, participante_id)
         persona = EventoService.validar_persona(
             {**datos, "nombre": participante.nombre})
         comparten = [
@@ -377,7 +477,8 @@ class EventoService:
             ParticipanteRepository.actualizar_whatsapp(
                 participante, persona["whatsapp"])
             EnvioRepository.descartar_no_enviados(participante.id)
-            EnvioService.encolar([participante], Envio.Tipo.INVITACION)
+            if participante.amigo_id or not evento.es_amigo_secreto:
+                EnvioService.encolar([participante], Envio.Tipo.INVITACION)
             if participante.es_organizador and cambio:
                 EnvioService.encolar([participante], Envio.Tipo.CREADO)
         return participante.nombre, comparten

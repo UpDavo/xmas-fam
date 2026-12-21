@@ -19,11 +19,20 @@
 
   {% if creado.total %}<p class="mt-4 {% if creado.errores %}nota{% else %}text-tenue{% endif %}" id="aviso-creado" role="status" data-url="{% url 'enviar' evento.token_organizador %}" data-pendientes="{{ creado.pendientes }}" data-entra>{% if creado.errores %}No pudimos enviarte el enlace de este panel por WhatsApp. Guárdalo o revisa tu número en la lista de participantes.{% elif creado.pendientes %}Enviándote el enlace de este panel por WhatsApp.{% else %}Te enviamos el enlace de este panel por WhatsApp.{% endif %}</p>{% endif %}
 
-  {% if organizador %}<a class="btn btn-borde mt-6" href="{% url 'participante' organizador.token %}" data-entra>{% if evento.es_amigo_secreto %}Ver mi amigo secreto{% else %}Poner mi donación{% endif %}</a>{% endif %}
+  {% if organizador %}<a class="btn btn-borde mt-6" href="{% url 'participante' organizador.token %}" data-entra>{% if evento.es_amigo_secreto %}{% if sorteado %}Ver mi amigo secreto{% else %}Poner mis ideas de regalo{% endif %}{% else %}Poner mi donación{% endif %}</a>{% endif %}
 
   {% if simulado %}<p class="nota mt-10" data-entra>Modo de prueba: nadie recibe nada todavía. Las invitaciones y mensajes se imprimen en la consola del servidor.</p>{% endif %}
 
   <section class="bloque" data-entra data-envio="invitacion" data-url="{% url 'enviar' evento.token_organizador %}" data-url-reintentar="{% url 'reintentar' evento.token_organizador %}" data-pendientes="{{ invitaciones.pendientes }}" data-errores="{{ invitaciones.errores }}">
+    {% if evento.es_amigo_secreto and not sorteado %}
+    <h2 class="subtitulo">Emparejamientos</h2>
+    <p class="mt-2">Agrega a todas las personas que faltan. Cuando la lista esté completa, genera los emparejamientos y cada una recibe su enlace por WhatsApp.</p>
+    {% include "web/_progreso.html" %}
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <button type="button" class="btn btn-principal" id="sortear" data-url="{% url 'sortear' evento.token_organizador %}" data-personas="{{ filas|length }}"{% if faltan %} disabled{% endif %}>Generar emparejamientos</button>
+      {% if faltan %}<p class="text-tenue">{{ faltan|pluralize:"Falta,Faltan" }} {{ faltan }} persona{{ faltan|pluralize }} para poder sortear.</p>{% endif %}
+    </div>
+    {% else %}
     <h2 class="subtitulo">Invitaciones</h2>
     <p class="mt-2">{% if evento.es_amigo_secreto %}Cada persona recibe un WhatsApp con su enlace privado para descubrir quién es su amigo secreto.{% else %}Cada persona recibe un WhatsApp con su enlace para elegir qué donar.{% endif %}</p>
     {% if not invitaciones.pendientes and not invitaciones.errores %}<p class="mt-3 font-semibold text-pino">{% if invitaciones.total == 1 %}La invitación ya salió.{% else %}Las {{ invitaciones.total }} invitaciones ya salieron.{% endif %}</p>{% endif %}
@@ -32,6 +41,7 @@
       {% if invitaciones.pendientes %}<button type="button" class="btn btn-principal" data-enviar>Enviar {{ invitaciones.pendientes }} {{ invitaciones.pendientes|pluralize:"invitación,invitaciones" }}</button>{% endif %}
       {% if invitaciones.errores %}<button type="button" class="btn btn-borde" data-reintentar>Reintentar {{ invitaciones.errores }} que no {{ invitaciones.errores|pluralize:"salió,salieron" }}</button>{% endif %}
     </div>
+    {% endif %}
   </section>
 
   <section class="bloque" data-entra data-envio="aviso" data-url="{% url 'enviar' evento.token_organizador %}" data-url-reintentar="{% url 'reintentar' evento.token_organizador %}" data-pendientes="{{ avisos.pendientes }}" data-errores="{{ avisos.errores }}">
@@ -66,20 +76,38 @@
 
   <section class="bloque" data-entra>
     <h2 class="subtitulo">{{ filas|length }} participante{{ filas|length|pluralize }}</h2>
-    {% if evento.es_amigo_secreto %}<button type="button" class="btn btn-borde mt-4" id="ver-parejas" data-url="{% url 'parejas' evento.token_organizador %}"{% if organizador %} data-juega{% endif %}>Ver quién regala a quién</button>{% endif %}
+    {% if not sorteado %}<button type="button" class="btn btn-borde mt-4" id="agregar">Agregar persona</button>
+    <template><form method="post" action="{% url 'agregar' evento.token_organizador %}">{% csrf_token %}
+      <label class="etiqueta" for="nombre-nuevo">Nombre</label>
+      <input id="nombre-nuevo" name="nombre" required maxlength="60" autocomplete="off" class="campo mb-4">
+      <p class="etiqueta">WhatsApp</p>
+      {% campo_whatsapp %}
+    </form></template>
+    {% if evento.es_amigo_secreto %}<template id="plantilla-exclusiones"><form method="post">{% csrf_token %}
+      <p class="mb-3"></p>
+      <div class="max-h-[40svh] overflow-y-auto">{% for f in filas %}<label class="flex cursor-pointer items-center gap-3 py-2"><input type="checkbox" class="casilla" name="excluido" value="{{ f.persona.id }}"><span class="min-w-0 break-words">{{ f.persona.nombre }}</span></label>{% endfor %}</div>
+    </form></template>{% endif %}
+    {% elif evento.es_amigo_secreto %}<button type="button" class="btn btn-borde mt-4" id="ver-parejas" data-url="{% url 'parejas' evento.token_organizador %}"{% if organizador %} data-juega{% endif %}>Ver quién regala a quién</button>{% endif %}
     <ul class="mt-3 divide-y divide-escarcha">
       {% for f in filas %}
       <li class="py-4">
         <div class="flex flex-wrap items-baseline justify-between gap-x-4">
           <p class="font-semibold">{{ f.persona.nombre }}</p>
-          {% if evento.es_amigo_secreto %}<p class="text-[0.95rem] text-tenue">{% if f.persona.visto_en %}Ya abrió su regalo{% else %}Aún no lo abre{% endif %}</p>{% endif %}
+          {% if sorteado %}<p class="text-[0.95rem] text-tenue">{% if f.persona.visto_en %}Ya abrió su regalo{% else %}Aún no lo abre{% endif %}</p>{% endif %}
         </div>
         <ul data-persona="{{ f.persona.id }}">{% for e in f.envios %}<li class="text-[0.95rem] {% if e.estado == 'error' %}text-baya{% else %}text-tenue{% endif %}">{% if e.estado == 'enviado' %}Invitación enviada{% elif e.estado == 'error' %}No salió su invitación{% else %}Invitación por enviar{% endif %}{% if e.error %}. {{ e.error }}{% endif %}</li>{% endfor %}</ul>
-        <button type="button" class="enlace mt-1 py-1 text-[0.95rem]" data-contacto="{{ f.persona.nombre }}" aria-label="Cambiar WhatsApp de {{ f.persona.nombre }}">Cambiar WhatsApp</button>
+        {% if f.no_le_toca and not sorteado %}<p class="break-words text-[0.95rem] text-tenue">No le puede tocar {{ f.no_le_toca|join:", " }}</p>{% endif %}
+        <div class="mt-1 flex flex-wrap gap-x-5">
+        <button type="button" class="enlace py-1 text-[0.95rem]" data-contacto="{{ f.persona.nombre }}" aria-label="Cambiar WhatsApp de {{ f.persona.nombre }}">Cambiar WhatsApp</button>
         <template><form method="post" action="{% url 'contacto' evento.token_organizador f.persona.id %}">{% csrf_token %}
-          <p class="mb-4">Al guardar, su invitación queda lista para enviarse a este número.</p>
+          <p class="mb-4">{% if evento.es_amigo_secreto and not sorteado %}A este número le llegará su invitación después del sorteo.{% else %}Al guardar, su invitación queda lista para enviarse a este número.{% endif %}</p>
           {% campo_whatsapp valor=f.persona.whatsapp %}
         </form></template>
+        {% if evento.es_amigo_secreto and not sorteado %}
+        {% if filas|length > 1 %}<button type="button" class="enlace py-1 text-[0.95rem]" data-exclusiones="{% url 'exclusiones' evento.token_organizador f.persona.id %}" data-id="{{ f.persona.id }}" data-nombre="{{ f.persona.nombre }}" data-excluidos="{{ f.excluidos|join:',' }}" aria-label="Exclusiones de {{ f.persona.nombre }}">Exclusiones</button>{% endif %}
+        {% if not f.persona.es_organizador %}<form method="post" action="{% url 'quitar_persona' evento.token_organizador f.persona.id %}" data-quitar="{{ f.persona.nombre }}">{% csrf_token %}<button class="enlace py-1 text-[0.95rem] text-baya" aria-label="Quitar a {{ f.persona.nombre }}">Quitar</button></form>{% endif %}
+        {% endif %}
+        </div>
       </li>
       {% endfor %}
     </ul>

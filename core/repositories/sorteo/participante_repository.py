@@ -63,6 +63,26 @@ class ParticipanteRepository:
         Participante.objects.bulk_update([p for p, _ in parejas], ["amigo"])
 
     @staticmethod
+    def hay_sorteo(evento_id: int) -> bool:
+        return Participante.objects.filter(
+            evento_id=evento_id, amigo__isnull=False).exists()
+
+    @staticmethod
+    def eliminar(participante: Participante) -> None:
+        participante.delete()
+
+    @staticmethod
+    def exclusiones(evento_id: int) -> list[tuple[int, int]]:
+        """Pares (quien regala, a quien no le puede tocar)."""
+        return list(
+            Exclusion.objects.filter(participante__evento_id=evento_id)
+            .order_by("id").values_list("participante_id", "excluido_id"))
+
+    @staticmethod
+    def quitar_exclusiones(participante_id: int) -> None:
+        Exclusion.objects.filter(participante_id=participante_id).delete()
+
+    @staticmethod
     def con_amigo(evento_id: int) -> list[Participante]:
         return list(
             Participante.objects.select_related("amigo")

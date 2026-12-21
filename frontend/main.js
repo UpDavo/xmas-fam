@@ -215,6 +215,37 @@ function organizador() {
         detalle: `Le llegará por WhatsApp a ${personas(Number(b.dataset.personas))}. No se puede deshacer.` } }).catch(sinModal);
     if (texto) despachar(b.closest("[data-envio]"), () => pedir(b.dataset.url, { texto }));
   });
+  $("#sortear")?.addEventListener("click", async (e) => {
+    const b = e.currentTarget;
+    if (await confirmar({ titulo: "¿Generar los emparejamientos?", boton: "Sí, generar y enviar",
+      detalle: `Se sortea entre ${personas(Number(b.dataset.personas))} y cada una recibe su enlace por WhatsApp. Después ya no podrás agregar ni quitar a nadie.` }).catch(sinModal)) {
+      despachar(b.closest("[data-envio]"), () => pedir(b.dataset.url));
+    }
+  });
+  $("#agregar")?.addEventListener("click", (e) => formulario({
+    plantilla: e.currentTarget.nextElementSibling, titulo: "Agregar persona", boton: "Agregar",
+    preparar: (f) => $$("[data-telefono]", f).forEach(prepararTelefono),
+  }).catch(sinModal));
+  $$("[data-exclusiones]").forEach((b) => b.addEventListener("click", () => {
+    const { exclusiones, id, nombre, excluidos } = b.dataset, marcados = excluidos.split(",");
+    formulario({
+      plantilla: $("#plantilla-exclusiones"), titulo: `Exclusiones de ${nombre}`, boton: "Guardar",
+      preparar: (f) => {
+        f.action = exclusiones;
+        $("p", f).textContent = `Marca a quién no le puede regalar ${nombre}.`;
+        for (const c of $$("[name=excluido]", f)) {
+          c.checked = marcados.includes(c.value);
+          c.parentElement.hidden = c.value === id;
+        }
+      },
+    }).catch(sinModal);
+  }));
+  $$("[data-quitar]").forEach((f) => f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!await confirmar({ titulo: `¿Quitar a ${f.dataset.quitar}?`, detalle: "Sale de la lista y pierde las ideas de regalo que haya puesto.", boton: "Sí, quitar" }).catch(sinModal)) return;
+    cargando();
+    f.submit();
+  }));
   $("#ver-parejas")?.addEventListener("click", async (e) => {
     const b = e.currentTarget;
     try {

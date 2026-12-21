@@ -16,6 +16,59 @@ def panel(request, token):
     return render(request, "web/organizador.html", contexto)
 
 
+def _avisar_compartido(request, comparten: list[str]) -> None:
+    if comparten:
+        messages.warning(
+            request, f"Ese número también es de {', '.join(comparten)}. "
+            "Quien tenga el teléfono verá los enlaces de todos.")
+
+
+@require_POST
+@o_404
+def agregar(request, token):
+    try:
+        nombre, comparten = EventoService.agregar_persona(
+            token, request.POST.dict())
+        messages.success(request, f"{nombre} ya está en la lista.")
+        _avisar_compartido(request, comparten)
+    except ValueError as e:
+        messages.error(request, str(e))
+    return redirect("organizador", token=token)
+
+
+@require_POST
+@o_404
+def quitar(request, token, participante_id):
+    try:
+        nombre = EventoService.quitar_persona(token, participante_id)
+        messages.success(request, f"Quitaste a {nombre}.")
+    except ValueError as e:
+        messages.error(request, str(e))
+    return redirect("organizador", token=token)
+
+
+@require_POST
+@o_404
+def exclusiones(request, token, participante_id):
+    try:
+        nombre = EventoService.guardar_exclusiones(
+            token, participante_id, request.POST.getlist("excluido"))
+        messages.success(request, f"Exclusiones de {nombre} guardadas.")
+    except ValueError as e:
+        messages.error(request, str(e))
+    return redirect("organizador", token=token)
+
+
+@require_POST
+@o_404
+def sortear(request, token):
+    try:
+        cantidad = EventoService.sortear(token)
+    except ValueError as e:
+        return JsonResponse({"error": str(e)}, status=400)
+    return JsonResponse({"por_enviar": cantidad}, status=201)
+
+
 @require_POST
 @o_404
 def parejas(request, token):
@@ -73,13 +126,8 @@ def contacto(request, token, participante_id):
     try:
         nombre, comparten = EventoService.corregir_contacto(
             token, participante_id, request.POST.dict())
-        messages.success(
-            request, f"WhatsApp de {nombre} guardado. Ya puedes enviarle "
-            "su invitación.")
-        if comparten:
-            messages.warning(
-                request, f"Ese número también es de {', '.join(comparten)}. "
-                "Quien tenga el teléfono verá los enlaces de todos.")
+        messages.success(request, f"WhatsApp de {nombre} guardado.")
+        _avisar_compartido(request, comparten)
     except ValueError as e:
         messages.error(request, str(e))
     return redirect("organizador", token=token)
