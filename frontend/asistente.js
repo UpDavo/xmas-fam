@@ -14,15 +14,19 @@ const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 export function leerLista(texto) {
   const personas = [], sinNumero = [];
   for (const linea of texto.split(/\r?\n/)) {
-    const limpia = linea.replace(/\S+@\S+/g, " ").replace(/"/g, "");
-    const numero = limpia.match(/\+?\d[\d\s().-]{2,}\d/)?.[0];
+    // "Organiza" al final lo pone la lista que se copia o descarga del panel.
+    const rol = /[,;\t]\s*organiza\s*$/i;
+    const sinComillas = linea.replace(/"/g, ""), organiza = rol.test(sinComillas);
+    const limpia = sinComillas.replace(rol, "").replace(/\S+@\S+/g, " ").replace(/^\s*'(?=[=+@-])/, "");
+    // Si hay un numero con +, es ese: el nombre tambien puede llevar cifras.
+    const numero = limpia.match(/\+\d[\d\s().-]{2,}\d/)?.[0] ?? limpia.match(/\+?\d[\d\s().-]{2,}\d/)?.[0];
     if (!numero) {
       const resto = limpia.trim();
       if (resto && !/nombre|whatsapp|tel[eé]fono|celular/i.test(resto)) sinNumero.push(resto);
       continue;
     }
     const nombre = limpia.replace(numero, " ").replace(/[,;:\t<>+]+/g, " ").replace(/\s+/g, " ").trim();
-    personas.push({ nombre: nombre.slice(0, 60), whatsapp: numero.trim() });
+    personas.push({ nombre: nombre.slice(0, 60), whatsapp: numero.trim(), organiza });
   }
   return { personas, sinNumero };
 }
@@ -407,6 +411,13 @@ export function iniciarAsistente(arbol) {
     error("");
     // Pegar dos veces la misma lista no duplica a nadie; un numero compartido si entra.
     const clave = (d) => `${d.nombre.toLowerCase()}|${d.whatsapp}`;
+    // Quien organizaba el otro evento va en su sitio, si sigue vacio.
+    const organiza = nuevas.findIndex((p) => p.organiza);
+    if (organiza >= 0 && vacia(datos(yo))) {
+      const [p] = nuevas.splice(organiza, 1);
+      $('[data-c="nombre"]', yo).value = p.nombre;
+      ponerTelefono(telefono(yo), p.whatsapp);
+    }
     const usados = new Set(filas().map((f) => clave(datos(f))));
     filas().slice(1).filter((f) => vacia(datos(f))).forEach((f) => f.remove());
     for (const p of nuevas) {

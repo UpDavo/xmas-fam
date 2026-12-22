@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
@@ -14,6 +14,19 @@ def panel(request, token):
     contexto = EventoService.panel(token)
     recuerdo.recordar_organizador(request, contexto["evento"])
     return render(request, "web/organizador.html", contexto)
+
+
+@require_GET
+@o_404
+def exportar(request, token):
+    codigo, contenido = EventoService.exportar_csv(token)
+    # La marca inicial (BOM) hace que Excel respete las tildes.
+    respuesta = HttpResponse(
+        f"\ufeff{contenido}", content_type="text/csv; charset=utf-8")
+    respuesta["Content-Disposition"] = (
+        f'attachment; filename="participantes-{codigo}.csv"')
+    respuesta["Cache-Control"] = "no-store"
+    return respuesta
 
 
 def _avisar_compartido(request, comparten: list[str]) -> None:

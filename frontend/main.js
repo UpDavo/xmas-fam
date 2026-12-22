@@ -272,13 +272,16 @@ function organizador() {
   }));
 }
 
-async function copiar(texto) {
-  try { await navigator.clipboard.writeText(texto); avisar("Enlace copiado"); }
-  catch { avisar(`No se pudo copiar. Este es el enlace: ${texto}`, true); }
+async function copiar(texto, copiado) {
+  try { await navigator.clipboard.writeText(texto); avisar(copiado || "Enlace copiado"); }
+  catch {
+    if (copiado) return avisar("No se pudo copiar. Descarga el CSV.", true);
+    avisar(`No se pudo copiar. Este es el enlace: ${texto}`, true);
+  }
 }
 
 function enlaces() {
-  $$("[data-copiar]").forEach((b) => b.addEventListener("click", () => copiar(b.dataset.copiar)));
+  $$("[data-copiar]").forEach((b) => b.addEventListener("click", () => copiar(b.dataset.copiar, b.dataset.copiado)));
   $$("[data-compartir]").forEach((b) => b.addEventListener("click", async () => {
     const { compartir: url, titulo: title } = b.dataset;
     // En el telefono abre el menu del sistema; en escritorio copia el enlace.

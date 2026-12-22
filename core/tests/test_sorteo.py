@@ -425,6 +425,26 @@ class FlujoTests(TestCase):
         self.assertNotContains(
             self.client.get(f"/o/{otro.token_organizador}/"), "ver-parejas")
 
+    def test_llevar_la_lista_a_otro_evento(self):
+        evento = self.crear(participantes=[
+            {"nombre": n, "whatsapp": f"099000000{i}"}
+            for i, n in enumerate(("Ana", "=Beto", "Peña; Sofía"))])
+        base = f"/o/{evento.token_organizador}/"
+        r = self.client.get(f"{base}participantes.csv")
+        self.assertIn(
+            f"participantes-{evento.codigo}.csv", r["Content-Disposition"])
+        self.assertEqual(r["Cache-Control"], "no-store")
+        self.assertEqual(r.content.decode("utf-8-sig").splitlines(), [
+            "Nombre;WhatsApp;Rol",
+            "Ana;+593 990000000;Organiza",
+            "'=Beto;+593 990000001;",
+            '"Peña; Sofía";+593 990000002;'])
+        self.assertContains(
+            self.client.get(base), "Ana\t+593 990000000\tOrganiza")
+        for ajeno in (Participante.objects.first().token, evento.codigo):
+            self.assertEqual(self.client.get(
+                f"/o/{ajeno}/participantes.csv").status_code, 404)
+
     def test_arbol_de_donaciones(self):
         evento = self.donaciones(3)
         ana = Participante.objects.get(nombre="Ana")

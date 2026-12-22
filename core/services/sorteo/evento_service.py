@@ -1,3 +1,5 @@
+import csv
+import io
 import logging
 import secrets
 from datetime import date, datetime, time, timedelta
@@ -13,7 +15,7 @@ from core.repositories.sorteo.evento_repository import EventoRepository
 from core.repositories.sorteo.participante_repository import (
     ParticipanteRepository,
 )
-from core.services.sorteo.contacto import limpiar_whatsapp
+from core.services.sorteo.contacto import limpiar_whatsapp, separar_whatsapp
 from core.services.sorteo.donacion_service import DonacionService
 from core.services.sorteo.envio_service import EnvioService
 from core.services.sorteo.errores import NoEncontrado
@@ -304,6 +306,9 @@ class EventoService:
         contexto = {
             "evento": evento,
             "filas": filas,
+            "lista": "\n".join(
+                "\t".join(fila)
+                for fila in EventoService._filas_lista(participantes)),
             "sorteado": any(p.amigo_id for p in participantes),
             "faltan": max(0, MINIMO_AMIGOS - len(participantes)),
             "organizador": next(
@@ -321,6 +326,36 @@ class EventoService:
         if not evento.es_amigo_secreto:
             contexto.update(DonacionService.resumen(evento))
         return contexto
+
+    @staticmethod
+    def _filas_lista(participantes: list[Participante]) -> list[list[str]]:
+        """
+        La lista para llevarla a otro evento. La lee leerLista, en
+        asistente.js.
+        """
+        filas = [["Nombre", "WhatsApp", "Rol"]]
+        for p in participantes:
+            nombre = " ".join(p.nombre.split())
+            # Excel ejecutaria como formula un nombre que empiece asi.
+            if nombre.startswith(("=", "+", "-", "@")):
+                nombre = f"'{nombre}"
+            # Con el espacio, Excel no convierte el numero en 5,93E+11.
+            pais, numero = separar_whatsapp(p.whatsapp)
+            filas.append([
+                nombre, f"+{pais} {numero}" if pais else numero,
+                "Organiza" if p.es_organizador else ""])
+        return filas
+
+    @staticmethod
+    def exportar_csv(token: str) -> tuple[str, str]:
+        """Devuelve el codigo del evento y el contenido del archivo."""
+        evento = EventoService._por_token(token)
+        salida = io.StringIO()
+        # Punto y coma: es lo que Excel en español separa en columnas.
+        csv.writer(salida, delimiter=";").writerows(
+            EventoService._filas_lista(
+                ParticipanteRepository.listar(evento.id)))
+        return evento.codigo, salida.getvalue()
 
     @staticmethod
     def _antes_del_sorteo(evento: Evento) -> None:

@@ -88,6 +88,10 @@
       <div class="max-h-[40svh] overflow-y-auto">{% for f in filas %}<label class="flex cursor-pointer items-center gap-3 py-2"><input type="checkbox" class="casilla" name="excluido" value="{{ f.persona.id }}"><span class="min-w-0 break-words">{{ f.persona.nombre }}</span></label>{% endfor %}</div>
     </form></template>{% endif %}
     {% elif evento.es_amigo_secreto %}<button type="button" class="btn btn-borde mt-4" id="ver-parejas" data-url="{% url 'parejas' evento.token_organizador %}"{% if organizador %} data-juega{% endif %}>Ver quién regala a quién</button>{% endif %}
+    <div class="mt-3 flex flex-wrap gap-x-5">
+      <button type="button" class="enlace py-1" data-copiar="{{ lista }}" data-copiado="Lista copiada. Pégala al crear otro evento, en Pegar una lista o CSV.">Copiar lista</button>
+      <a class="enlace py-1" href="{% url 'exportar' evento.token_organizador %}" download>Descargar CSV</a>
+    </div>
     <ul class="mt-3 divide-y divide-escarcha">
       {% for f in filas %}
       <li class="py-4">
