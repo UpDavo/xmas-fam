@@ -54,6 +54,9 @@ class ParticipanteService:
                     key=lambda r: r["id"] != yo.amigo_id)
         else:
             contexto.update(DonacionService.resumen(yo.evento))
+            contexto["me_toca"] = [
+                d for d in contexto["donaciones"]
+                if d.asignada and d.participante_id == yo.id]
             contexto["escena"]["regalos"] = contexto["regalos"]
         return contexto
 
@@ -116,7 +119,7 @@ class ParticipanteService:
         yo = ParticipanteService._por_token(token)
         if yo.evento.es_amigo_secreto:
             raise ValueError("Este evento no recibe donaciones")
-        DonacionService.agregar(yo.id, producto, cantidad)
+        DonacionService.agregar(yo, producto, cantidad)
 
     @staticmethod
     def quitar_donacion(token: str, donacion_id: int) -> None:

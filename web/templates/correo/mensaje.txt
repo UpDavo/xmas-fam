@@ -2,7 +2,10 @@
 
 {% if envio.tipo == "aviso" %}{{ organizador }} escribió a todos en *{{ evento.nombre }}*:
 
-{{ envio.texto }}{% elif envio.tipo == "enlace" %}Este es tu enlace personal para *{{ evento.nombre }}*. Guárdalo y no lo compartas.{% elif evento.es_amigo_secreto %}{% if participante.es_organizador %}Tu evento *{{ evento.nombre }}* está listo y tú también participas.{% else %}{{ organizador }} te invitó al amigo secreto *{{ evento.nombre }}*.{% endif %} El sorteo ya se hizo.{% else %}{% if participante.es_organizador %}Tu evento *{{ evento.nombre }}* está listo.{% else %}{{ organizador }} te invitó a donar en *{{ evento.nombre }}*.{% endif %} Mira lo que ya llevan los demás y elige qué quieres poner bajo el árbol.{% endif %}
+{{ envio.texto }}{% elif envio.tipo == "enlace" %}Este es tu enlace personal para *{{ evento.nombre }}*. Guárdalo y no lo compartas.{% elif evento.es_amigo_secreto %}{% if participante.es_organizador %}Tu evento *{{ evento.nombre }}* está listo y tú también participas.{% else %}{{ organizador }} te invitó al amigo secreto *{{ evento.nombre }}*.{% endif %} El sorteo ya se hizo.{% else %}{% if participante.es_organizador %}Tu evento *{{ evento.nombre }}* está listo.{% else %}{{ organizador }} te invitó a donar en *{{ evento.nombre }}*.{% endif %}{% if me_toca %} Los productos ya se repartieron.
+
+*Te toca llevar:*{% for d in me_toca %}
+• {{ d.total }} de {{ d.producto }}{% endfor %}{% else %} Mira lo que ya llevan los demás y elige qué quieres poner bajo el árbol.{% endif %}{% endif %}
 
 *Fecha:* {{ fecha }}
 *Lugar:* {{ evento.lugar }}{% if evento.monto %}

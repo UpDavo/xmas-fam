@@ -61,8 +61,12 @@ class EventoService:
 
         personas = EventoService._validar_personas(
             datos.get("participantes"), MINIMO_AMIGOS if es_amigo else 1)
+        productos = (
+            DonacionService.validar_productos(datos.get("productos"))
+            if not es_amigo and datos.get("reparto") == "asignado" else [])
         campos = {
             "tipo": tipo,
+            "reparto_automatico": bool(productos),
             "nombre": _texto(datos, "nombre", 80, "Ponle nombre al evento"),
             "fecha": EventoService._validar_fecha(datos.get("fecha")),
             "monto": _texto(datos, "monto", 40) if es_amigo else "",
@@ -91,6 +95,8 @@ class EventoService:
                 ParticipanteRepository.crear_exclusiones(
                     [(creados[a], creados[b]) for a, b in sorted(exclusiones)])
             else:
+                if productos:
+                    DonacionService.repartir(productos, creados)
                 EnvioService.encolar(creados, Envio.Tipo.INVITACION)
             EnvioService.encolar(creados[:1], Envio.Tipo.CREADO)
         return evento
@@ -325,6 +331,10 @@ class EventoService:
         }
         if not evento.es_amigo_secreto:
             contexto.update(DonacionService.resumen(evento))
+        if evento.reparto_automatico:
+            contexto["por_emparejar"] = len(
+                DonacionService.cambios_para_emparejar(
+                    contexto["donaciones"], [p.id for p in participantes]))
         return contexto
 
     @staticmethod
@@ -446,6 +456,17 @@ class EventoService:
         ParticipanteRepository.asignar_amigos(
             [(personas[i], personas[r]) for i, r in enumerate(reparto)])
         return EnvioService.encolar(personas, Envio.Tipo.INVITACION)
+
+    @staticmethod
+    @transaction.atomic
+    def emparejar_reparto(token: str) -> int:
+        """Pasa productos a quien se sumo despues. Devuelve cuantos."""
+        evento = EventoService._por_token(token)
+        if not evento.reparto_automatico:
+            raise ValueError("En este evento cada quien elige qué donar")
+        EventoRepository.bloquear(evento.id)
+        return DonacionService.emparejar(
+            evento, ParticipanteRepository.listar(evento.id))
 
     @staticmethod
     def parejas(token: str) -> list[dict]:

@@ -110,6 +110,7 @@ function donar() {
   entrada();
   const plano = (t) => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").trim();
   const producto = $("#producto"), aviso = $("#repetido"), cantidad = $("#cantidad"), total = $("#total-traer");
+  if (!producto) return; // ya le toco uno en el reparto
   const lista = $$("[data-producto]").map((e) => ({ nombre: e.dataset.producto, total: e.dataset.total, clave: plano(e.dataset.producto) }));
   producto.addEventListener("input", () => {
     const t = plano(producto.value).replace(/e?s$/, "");
@@ -248,6 +249,14 @@ function organizador() {
     cargando();
     f.submit();
   }));
+  $("#emparejar")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    if (!await confirmar({ titulo: "¿Emparejar el reparto?", boton: "Sí, emparejar",
+      detalle: "Algunas personas dejarán de llevar un producto que ya tenían asignado. No les avisamos: puedes contarles con un mensaje a todos." }).catch(sinModal)) return;
+    cargando();
+    f.submit();
+  });
   $("#ver-parejas")?.addEventListener("click", async (e) => {
     const b = e.currentTarget;
     try {

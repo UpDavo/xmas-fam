@@ -457,6 +457,93 @@ class FlujoTests(TestCase):
         self.assertEqual(
             self.client.get("/e/ZZZZZZ/arbol/").status_code, 404)
 
+    def repartido(self, productos, personas=("Ana", "Beto", "Carla"), numero=3):
+        return self.crear(
+            tipo="donaciones", numero_donaciones=numero, reparto="asignado",
+            productos=productos, participantes=[
+                {"nombre": n, "whatsapp": f"099000000{i}"}
+                for i, n in enumerate(personas)])
+
+    def cargas(self, evento) -> list[int]:
+        return sorted(
+            p.donaciones.filter(asignada=True).count()
+            for p in evento.participantes.all())
+
+    def test_reparto_automatico(self):
+        lista = ["Arroz", "Aceite", " Atún ", "Azúcar", "", "Fideos"]
+        evento = self.repartido(lista)
+        self.assertEqual(self.cargas(evento), [1, 2, 2])
+        regalos = self.client.get(
+            f"/e/{evento.codigo}/arbol/regalos/").json()["regalos"]
+        self.assertEqual(sorted(r["titulo"] for r in regalos), [
+            "3 de Aceite", "3 de Arroz", "3 de Atún", "3 de Azúcar",
+            "3 de Fideos"])
+        d = Donacion.objects.select_related("participante").first()
+        base = f"/p/{d.participante.token}/"
+        pagina = self.client.get(base)
+        self.assertContains(pagina, "esto te toca llevar")
+        self.assertContains(pagina, f"3 de {d.producto}")
+        self.assertNotContains(pagina, 'name="producto"')
+        # Lo asignado no se quita ni se le suma otra cosa.
+        self.client.post(f"{base}donar/{d.id}/quitar/")
+        self.client.post(f"{base}donar/", {"producto": "Pan", "cantidad": "1"})
+        self.assertEqual(Donacion.objects.count(), 5)
+        envio = d.participante.envios.get(tipo="invitacion")
+        texto = EnvioService.texto_plano(envio)
+        self.assertIn(f"• 3 de {d.producto}", texto)
+        self.assertNotIn("elige qué quieres", texto)
+
+    def test_reparto_con_menos_productos_que_personas(self):
+        evento = self.repartido(["Arroz", "Aceite"])
+        self.assertEqual(self.cargas(evento), [0, 1, 1])
+        libre = evento.participantes.get(donaciones=None)
+        base = f"/p/{libre.token}/"
+        self.assertContains(self.client.get(base), 'name="producto"')
+        for producto in ("ARROZ", "Pan"):
+            self.client.post(
+                f"{base}donar/", {"producto": producto, "cantidad": "1"})
+        self.assertEqual(libre.donaciones.get().producto, "Pan")
+        self.assertIn("elige qué quieres", EnvioService.texto_plano(
+            libre.envios.get(tipo="invitacion")))
+
+    def test_emparejar_reparto(self):
+        evento = self.repartido(
+            ["Arroz", "Aceite", "Atún", "Azúcar", "Fideos", "Sal"], ("Ana",))
+        base = f"/o/{evento.token_organizador}/"
+        self.assertNotContains(self.client.get(base), "Emparejar reparto")
+        recogida = Donacion.objects.first()
+        self.client.post(f"{base}recibida/{recogida.id}/", {"recibida": "1"})
+        for i, nombre in enumerate(("Luis", "Rosa")):
+            self.client.post(f"{base}agregar/", {
+                "nombre": nombre, "whatsapp": f"098000000{i}", "pais": "593"})
+        self.assertEqual(self.cargas(evento), [0, 0, 6])
+        self.assertContains(self.client.get(base), "4 productos pasarían")
+        self.client.post(f"{base}emparejar/")
+        self.assertEqual(self.cargas(evento), [2, 2, 2])
+        recogida.refresh_from_db()
+        self.assertEqual(recogida.participante.nombre, "Ana")
+        self.assertNotContains(self.client.get(base), "Emparejar reparto")
+        # Si todo lo de una persona ya se recogio, no se mueve nada.
+        Donacion.objects.update(
+            recibida=True, participante=recogida.participante)
+        self.client.post(f"{base}emparejar/")
+        self.assertEqual(self.cargas(evento), [0, 0, 6])
+
+    def test_lista_de_productos_no_valida(self):
+        for productos in (None, [], [" "], "Arroz", [1], ["x" * 81],
+                          ["Panal", "Pañales"], [f"p{i}" for i in range(61)]):
+            with self.assertRaises(ValueError, msg=productos):
+                self.repartido(productos)
+        self.assertEqual(Evento.objects.count(), 0)
+        # En amigo secreto la lista no cuenta.
+        evento = self.crear(reparto="asignado", productos=["Arroz"])
+        self.assertFalse(evento.reparto_automatico)
+        self.assertFalse(Donacion.objects.exists())
+        libre = self.donaciones()
+        self.client.post(f"/o/{libre.token_organizador}/emparejar/")
+        self.assertNotContains(
+            self.client.get(f"/o/{libre.token_organizador}/"), "Emparejar")
+
     def test_numero_compartido(self):
         self.crear(participantes=[
             {"nombre": n, "whatsapp": "0991234567"}

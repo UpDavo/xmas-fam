@@ -19,7 +19,7 @@
 
   {% if creado.total %}<p class="mt-4 {% if creado.errores %}nota{% else %}text-tenue{% endif %}" id="aviso-creado" role="status" data-url="{% url 'enviar' evento.token_organizador %}" data-pendientes="{{ creado.pendientes }}" data-entra>{% if creado.errores %}No pudimos enviarte el enlace de este panel por WhatsApp. Guárdalo o revisa tu número en la lista de participantes.{% elif creado.pendientes %}Enviándote el enlace de este panel por WhatsApp.{% else %}Te enviamos el enlace de este panel por WhatsApp.{% endif %}</p>{% endif %}
 
-  {% if organizador %}<a class="btn btn-borde mt-6" href="{% url 'participante' organizador.token %}" data-entra>{% if evento.es_amigo_secreto %}{% if sorteado %}Ver mi amigo secreto{% else %}Poner mis ideas de regalo{% endif %}{% else %}Poner mi donación{% endif %}</a>{% endif %}
+  {% if organizador %}<a class="btn btn-borde mt-6" href="{% url 'participante' organizador.token %}" data-entra>{% if evento.es_amigo_secreto %}{% if sorteado %}Ver mi amigo secreto{% else %}Poner mis ideas de regalo{% endif %}{% elif evento.reparto_automatico %}Ver mi donación{% else %}Poner mi donación{% endif %}</a>{% endif %}
 
   {% if simulado %}<p class="nota mt-10" data-entra>Modo de prueba: nadie recibe nada todavía. Las invitaciones y mensajes se imprimen en la consola del servidor.</p>{% endif %}
 
@@ -34,7 +34,7 @@
     </div>
     {% else %}
     <h2 class="subtitulo">Invitaciones</h2>
-    <p class="mt-2">{% if evento.es_amigo_secreto %}Cada persona recibe un WhatsApp con su enlace privado para descubrir quién es su amigo secreto.{% else %}Cada persona recibe un WhatsApp con su enlace para elegir qué donar.{% endif %}</p>
+    <p class="mt-2">{% if evento.es_amigo_secreto %}Cada persona recibe un WhatsApp con su enlace privado para descubrir quién es su amigo secreto.{% else %}Cada persona recibe un WhatsApp con {% if evento.reparto_automatico %}lo que le toca llevar{% else %}su enlace para elegir qué donar{% endif %}.{% endif %}</p>
     {% if not invitaciones.pendientes and not invitaciones.errores %}<p class="mt-3 font-semibold text-pino">{% if invitaciones.total == 1 %}La invitación ya salió.{% else %}Las {{ invitaciones.total }} invitaciones ya salieron.{% endif %}</p>{% endif %}
     {% include "web/_progreso.html" %}
     <div class="mt-4 flex flex-wrap gap-3">
@@ -62,6 +62,10 @@
     <h2 class="subtitulo">Donaciones por recoger</h2>
     {% if productos %}
     <p class="mt-2">{% if evento.numero_donaciones > 1 %}Son los totales para armar {{ evento.numero_donaciones }} donaciones. {% endif %}Marca cada una cuando la tengas en la mano.</p>
+    {% if por_emparejar %}<div class="nota mt-4">
+      <p>Hay personas con más productos que otras. {% if por_emparejar == 1 %}Un producto pasaría{% else %}{{ por_emparejar }} productos pasarían{% endif %} a quien tiene menos.</p>
+      <form method="post" action="{% url 'emparejar' evento.token_organizador %}" id="emparejar" class="mt-3">{% csrf_token %}<button class="btn btn-borde">Emparejar reparto</button></form>
+    </div>{% endif %}
     <ul class="mt-3 divide-y divide-escarcha">
       {% for g in productos %}
       <li class="py-3"><div class="flex items-baseline justify-between gap-4"><p class="min-w-0 break-words font-semibold">{{ g.nombre }}</p><p class="font-titulo text-2xl text-pino">{{ g.total }}</p></div>

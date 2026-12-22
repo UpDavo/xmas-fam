@@ -22,7 +22,7 @@
   {% else %}
   <section class="bloque" data-entra>
     <h2 class="subtitulo">Quiero donar</h2>
-    <p class="mt-2">Regístrate para elegir producto y cantidad. Si ya te invitaron, usa el mismo número y recibes tu enlace.</p>
+    <p class="mt-2">{% if evento.reparto_automatico %}Los productos ya están repartidos. Regístrate si quieres sumar algo más.{% else %}Regístrate para elegir producto y cantidad.{% endif %} Si ya te invitaron, usa el mismo número y recibes tu enlace.</p>
     <form method="post" action="{% url 'registrar' evento.codigo %}" class="mt-4 grid gap-3 @lg:grid-cols-2">
       {% csrf_token %}
       <div><label class="etiqueta" for="nombre">Tu nombre</label><input id="nombre" name="nombre" required maxlength="60" autocomplete="name" class="campo"></div>

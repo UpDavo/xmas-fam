@@ -4,8 +4,20 @@
 {% block nav %}{% if hay_eventos %}<a class="enlace" href="{% url 'mis_eventos' %}">Mis eventos</a>{% endif %}<a class="enlace" href="{% url 'evento' evento.codigo %}">Ver el evento</a>{% endblock %}
 {% block contenido %}
 <main class="hoja" id="panel">
-  <h1 class="titulo text-4xl sm:text-5xl" data-entra>{{ yo.nombre }}, ¿qué quieres poner bajo el árbol?</h1>
+  <h1 class="titulo text-4xl sm:text-5xl" data-entra>{{ yo.nombre }}, {% if me_toca %}esto te toca llevar{% else %}¿qué quieres poner bajo el árbol?{% endif %}</h1>
   {% if evento.numero_donaciones > 1 %}<p class="mt-4 text-lg" data-entra>Vamos a armar {{ evento.numero_donaciones }} donaciones iguales.</p>{% endif %}
+  {% if me_toca %}
+  <ul class="mt-7 space-y-3" data-entra>
+    {% for d in me_toca %}
+    <li class="rounded-3xl bg-escarcha/70 px-6 py-5">
+      <p class="break-words font-titulo text-3xl leading-tight text-baya">{{ d.total }} de {{ d.producto }}</p>
+      {% if d.recibida %}<p class="mt-1">Ya se recogió. ¡Gracias!</p>{% elif evento.numero_donaciones > 1 %}<p class="mt-1">{{ d.cantidad }} para cada donación.</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="mt-4" data-entra>{{ me_toca|length|pluralize:"Tu regalo ya está,Tus regalos ya están" }} bajo el árbol. Los productos se repartieron al azar para que nadie repita.</p>
+  {% else %}
+  {% if evento.reparto_automatico %}<p class="mt-4" data-entra>Los productos de la lista ya tienen quien los traiga. Suma algo que todavía no esté.</p>{% endif %}
   <form method="post" action="{% url 'donar' yo.token %}" class="mt-7" data-entra data-numero="{{ evento.numero_donaciones }}">
     {% csrf_token %}
     <div class="grid gap-3 @lg:grid-cols-[1fr_8rem]">
@@ -16,6 +28,7 @@
     <p id="repetido" class="mt-3 rounded-2xl bg-laton/20 px-5 py-3" role="status" hidden></p>
     <button class="btn btn-principal mt-4">Poner bajo el árbol</button>
   </form>
+  {% endif %}
 
   <section class="bloque" data-entra>
     <h2 class="subtitulo">Lo que ya hay</h2>
@@ -28,7 +41,7 @@
         {% for d in g.donaciones %}
         <div class="flex items-center justify-between gap-4 text-[0.95rem] text-tenue">
           <span>{% if d.participante_id == yo.id %}Tú traes{% else %}{{ d.participante.nombre }} trae{% endif %} {{ d.total }}{% if evento.numero_donaciones > 1 %}, {{ d.cantidad }} por donación{% endif %}</span>
-          {% if d.participante_id == yo.id and not d.recibida %}<form method="post" action="{% url 'quitar_donacion' yo.token d.id %}">{% csrf_token %}<button class="enlace" aria-label="Quitar {{ d.producto }}">Quitar</button></form>{% endif %}
+          {% if d.participante_id == yo.id and not d.recibida and not d.asignada %}<form method="post" action="{% url 'quitar_donacion' yo.token d.id %}">{% csrf_token %}<button class="enlace" aria-label="Quitar {{ d.producto }}">Quitar</button></form>{% endif %}
         </div>
         {% endfor %}
       </li>

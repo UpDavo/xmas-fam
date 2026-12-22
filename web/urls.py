@@ -38,6 +38,7 @@ urlpatterns = [
     path("o/<str:token>/exclusiones/<int:participante_id>/",
          organizador.exclusiones, name="exclusiones"),
     path("o/<str:token>/sortear/", organizador.sortear, name="sortear"),
+    path("o/<str:token>/emparejar/", organizador.emparejar, name="emparejar"),
     path("o/<str:token>/parejas/", organizador.parejas, name="parejas"),
     path("o/<str:token>/borrar/", organizador.borrar, name="borrar"),
     path("o/<str:token>/enviar/", organizador.enviar, name="enviar"),

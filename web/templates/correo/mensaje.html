@@ -21,7 +21,9 @@
   {% elif evento.es_amigo_secreto %}
   <p style="margin:0 0 22px;">{% if participante.es_organizador %}Tu evento está listo y tú también participas.{% else %}{{ organizador }} te invitó a su amigo secreto.{% endif %} El sorteo ya se hizo: abre tu regalo para saber quién te tocó.</p>
   {% else %}
-  <p style="margin:0 0 22px;">{% if participante.es_organizador %}Tu evento está listo.{% else %}{{ organizador }} te invitó a donar.{% endif %} Mira lo que ya llevan los demás y elige qué quieres poner bajo el árbol.</p>
+  <p style="margin:0 0 22px;">{% if participante.es_organizador %}Tu evento está listo.{% else %}{{ organizador }} te invitó a donar.{% endif %} {% if me_toca %}Los productos ya se repartieron. Te toca llevar:</p>
+  <ul style="margin:0 0 22px;padding:16px 20px 16px 40px;background:#e4eeec;border-radius:14px;">{% for d in me_toca %}<li><strong>{{ d.total }} de {{ d.producto }}</strong></li>{% endfor %}</ul>
+  {% else %}Mira lo que ya llevan los demás y elige qué quieres poner bajo el árbol.</p>{% endif %}
   {% endif %}
   <p style="margin:0 0 6px;"><strong>Fecha:</strong> {{ fecha }}</p>
   <p style="margin:0 0 6px;"><strong>Lugar:</strong> {{ evento.lugar }}</p>

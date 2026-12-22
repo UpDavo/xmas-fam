@@ -14,6 +14,7 @@ from core.repositories.sorteo.envio_repository import EnvioRepository
 from core.repositories.sorteo.participante_repository import (
     ParticipanteRepository,
 )
+from core.services.sorteo.donacion_service import DonacionService
 from core.services.whatsapp_service import WhatsAppLimite, WhatsAppService
 
 logger = logging.getLogger(__name__)
@@ -120,6 +121,9 @@ class EnvioService:
         enlace = f"{settings.BASE_URL}/p/{participante.token}/"
         if envio.canal == Envio.Canal.WHATSAPP:
             enlace = f"{settings.BASE_URL}/i/{participante.clave}"
+        me_toca = (
+            DonacionService.asignadas(participante)
+            if evento.reparto_automatico else [])
         return {
             "envio": envio,
             "participante": participante,
@@ -130,8 +134,10 @@ class EnvioService:
             "enlace_organizador": (
                 f"{settings.BASE_URL}/o/{evento.token_organizador}/"
                 if participante.es_organizador else ""),
+            "me_toca": me_toca,
             "boton": (
-                "Elige qué donar" if not evento.es_amigo_secreto
+                "Mira lo que te toca llevar" if me_toca
+                else "Elige qué donar" if not evento.es_amigo_secreto
                 else "Descubre a tu amigo secreto" if participante.amigo_id
                 else "Mira el evento y deja tus ideas de regalo"),
         }

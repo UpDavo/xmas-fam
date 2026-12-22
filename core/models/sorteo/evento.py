@@ -21,6 +21,8 @@ class Evento(models.Model):
     monto = models.CharField(max_length=40, blank=True)
     # Cuantas donaciones iguales se arman: multiplica lo que pone cada persona.
     numero_donaciones = models.PositiveSmallIntegerField(default=1)
+    # Donaciones: los productos salen de una lista y se reparten solos.
+    reparto_automatico = models.BooleanField(default=False)
     lugar = models.CharField(max_length=160)
     descripcion = models.TextField(max_length=2000, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)

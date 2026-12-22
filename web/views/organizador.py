@@ -84,6 +84,20 @@ def sortear(request, token):
 
 @require_POST
 @o_404
+def emparejar(request, token):
+    try:
+        cantidad = EventoService.emparejar_reparto(token)
+        messages.success(
+            request, "El reparto ya estaba parejo." if not cantidad
+            else "Un producto cambió de persona." if cantidad == 1
+            else f"{cantidad} productos cambiaron de persona.")
+    except ValueError as e:
+        messages.error(request, str(e))
+    return redirect("organizador", token=token)
+
+
+@require_POST
+@o_404
 def parejas(request, token):
     respuesta = JsonResponse({"parejas": EventoService.parejas(token)})
     respuesta["Cache-Control"] = "no-store"
