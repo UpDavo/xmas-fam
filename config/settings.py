@@ -119,6 +119,9 @@ WASENDER_URL = config("WASENDER_URL", default="")
 WASENDER_KEY = config("WASENDER_KEY", default="")
 # Espera entre mensajes para no golpear el limite de WaSender.
 WHATSAPP_ESPERA_SEGUNDOS = 6
+# Invitaciones y mensajes a todos: pausa al azar entre estos segundos. Un ritmo
+# fijo y rapido parece automatico y WhatsApp puede sancionar el numero.
+WHATSAPP_ESPERA_MASIVA = (20, 60)
 
 EMAIL_BACKEND = (
     "django.core.mail.backends.smtp.EmailBackend"

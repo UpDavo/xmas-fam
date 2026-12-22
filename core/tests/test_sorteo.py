@@ -307,10 +307,23 @@ class FlujoTests(TestCase):
         with patch(ruta), override_settings(ENVIOS_REALES=True):
             espera = procesar()
             self.assertEqual(espera["estado"], "espera")
-            self.assertLessEqual(espera["segundos"], 6)
+            self.assertLessEqual(espera["segundos"], 60)
+            self.assertEqual(espera["minutos"], 2)
         EventoService.reintentar(evento.token_organizador, "invitacion")
         self.assertEqual(Envio.objects.filter(
             tipo="invitacion", estado="pendiente").count(), 3)
+
+    def test_pausas_al_azar_entre_mensajes(self):
+        ahora = timezone.now()
+        horas = [ahora + timedelta(seconds=i) for i in range(50)]
+        pausas = [EnvioService._pausa("invitacion", h) for h in horas]
+        self.assertTrue(all(20 <= p <= 60 for p in pausas))
+        self.assertGreater(len({round(p) for p in pausas}), 10)
+        # Insistir no cambia la pausa que ya toco.
+        self.assertEqual(
+            pausas, [EnvioService._pausa("invitacion", h) for h in horas])
+        # Quien pide su enlace no espera como un envio masivo.
+        self.assertEqual(EnvioService._pausa("enlace", ahora), 6)
 
     def test_corregir_contacto(self):
         evento = self.crear()

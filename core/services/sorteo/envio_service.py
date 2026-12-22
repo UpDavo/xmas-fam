@@ -1,7 +1,8 @@
 import logging
 import math
+import random
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
@@ -20,6 +21,8 @@ from core.services.whatsapp_service import WhatsAppLimite, WhatsAppService
 logger = logging.getLogger(__name__)
 
 MINUTOS_ENTRE_REENVIOS = 5
+# Salen muchos seguidos: van despacio. Los demas los espera una persona.
+MASIVOS = (Envio.Tipo.INVITACION, Envio.Tipo.AVISO)
 
 
 class EnvioService:
@@ -63,7 +66,7 @@ class EnvioService:
     def procesar_siguiente(
         evento_id: int, tipo: str, participante_id: int | None = None
     ) -> dict:
-        espera = EnvioService._segundos_para_whatsapp()
+        espera = EnvioService._segundos_para_whatsapp(tipo)
         envio = EnvioRepository.tomar(
             evento_id, tipo, con_whatsapp=espera == 0,
             participante_id=participante_id)
@@ -74,6 +77,8 @@ class EnvioService:
             if progreso["pendientes"]:
                 return {
                     "estado": "espera", "segundos": espera or 3,
+                    "minutos": EnvioService._minutos_restantes(
+                        tipo, progreso["pendientes"]),
                     "progreso": progreso}
             return {"estado": "listo", "progreso": progreso}
 
@@ -103,14 +108,34 @@ class EnvioService:
         }
 
     @staticmethod
-    def _segundos_para_whatsapp() -> int:
+    def _segundos_para_whatsapp(tipo: str) -> int:
         if not settings.ENVIOS_REALES:
             return 0
         ultimo = EnvioRepository.ultimo_whatsapp()
         if not ultimo:
             return 0
         pasado = (timezone.now() - ultimo).total_seconds()
-        return max(0, math.ceil(settings.WHATSAPP_ESPERA_SEGUNDOS - pasado))
+        return max(0, math.ceil(EnvioService._pausa(tipo, ultimo) - pasado))
+
+    @staticmethod
+    def _pausa(tipo: str, ultimo: datetime) -> float:
+        """
+        Segundos que deben pasar desde el ultimo mensaje.
+
+        El azar sale de la hora de ese mensaje: preguntar otra vez, o desde
+        otra pestaña, da la misma pausa y no la acorta.
+        """
+        if tipo not in MASIVOS:
+            return settings.WHATSAPP_ESPERA_SEGUNDOS
+        return random.Random(ultimo.timestamp()).uniform(
+            *settings.WHATSAPP_ESPERA_MASIVA)
+
+    @staticmethod
+    def _minutos_restantes(tipo: str, pendientes: int) -> int:
+        pausa = (
+            sum(settings.WHATSAPP_ESPERA_MASIVA) / 2 if tipo in MASIVOS
+            else settings.WHATSAPP_ESPERA_SEGUNDOS)
+        return math.ceil(pendientes * pausa / 60)
 
     # ------------------------------------------------------------ contenido
     @staticmethod

@@ -158,19 +158,20 @@ function organizador() {
     try {
       const nuevos = antes ? await antes() : 0;
       const total = Number(seccion.dataset.pendientes) + nuevos;
-      let fallas = 0;
+      let fallas = 0, minutos = 0;
       seccion.dataset.pendientes = total;
       caja.hidden = false;
-      texto.textContent = `Enviando a ${total} ${total === 1 ? "persona" : "personas"}. No cierres esta página.`;
+      texto.textContent = `Enviando a ${total} ${total === 1 ? "persona" : "personas"}. Salen de a poco, para que WhatsApp no bloquee el número. No cierres esta página.`;
       addEventListener("beforeunload", alSalir);
       for (;;) {
         const r = await publicar(url, { tipo });
         if (!r.ok) throw new Error();
         const d = await r.json();
         if (d.estado === "error") fallas++;
+        minutos = d.minutos ?? minutos;
         const hechos = Math.max(0, total - d.progreso.pendientes);
         seccion.dataset.pendientes = d.progreso.pendientes;
-        texto.textContent = `${hechos} de ${total}${fallas ? `, ${fallas} no ${fallas === 1 ? "salió" : "salieron"}` : ""}. No cierres esta página.`;
+        texto.textContent = `${hechos} de ${total}${fallas ? `, ${fallas} no ${fallas === 1 ? "salió" : "salieron"}` : ""}.${minutos ? ` ${minutos === 1 ? "Falta cerca de 1 minuto" : `Faltan unos ${minutos} minutos`}.` : ""} No cierres esta página.`;
         gsap.to($("[data-barra]", caja), { width: `${(hechos / (total || 1)) * 100}%`, duration: 0.5, ease: "power2.out" });
         if (d.estado === "listo") break;
         if (d.estado === "espera") await esperar(d.segundos);
